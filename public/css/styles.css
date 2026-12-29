@@ -1,18 +1,224 @@
-/* Custom Styles & Polish */
+/* CloudVault 3D Digital Vault Design System */
 
-@keyframes pulse-subtle {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.85; transform: scale(1.02); }
+:root {
+  --vault-bg: #040814;
+  --vault-bg-deep: #070e23;
+  --vault-surface: rgba(11, 20, 44, 0.72);
+  --vault-surface-strong: rgba(13, 24, 52, 0.88);
+  --vault-border: rgba(56, 189, 248, 0.18);
+  --vault-border-bright: rgba(34, 211, 238, 0.45);
+  --vault-cyan: #22d3ee;
+  --vault-blue: #3b82f6;
+  --vault-text: #f1f5f9;
+  --vault-muted: #94a3b8;
 }
 
+html {
+  background-color: var(--vault-bg);
+  color-scheme: dark;
+  scroll-behavior: smooth;
+}
+
+body.vault-body {
+  background:
+    radial-gradient(circle at 15% 15%, rgba(14, 165, 233, 0.16), transparent 40%),
+    radial-gradient(circle at 85% 20%, rgba(37, 99, 235, 0.18), transparent 42%),
+    radial-gradient(circle at 50% 85%, rgba(6, 182, 212, 0.12), transparent 45%),
+    linear-gradient(160deg, #030712 0%, #070f26 48%, #04091a 100%);
+  background-attachment: fixed;
+  color: var(--vault-text);
+  overflow-x: hidden;
+}
+
+/* 3D Canvas Layers - NEVER block scrolling or clicks on content */
+.vault-canvas-bg {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.vault-interactive-stage {
+  touch-action: pan-y;
+}
+
+.vault-interactive-stage canvas {
+  touch-action: pan-y !important;
+  display: block;
+}
+
+/* Reduced motion & 2D fallback aura */
+.vault-2d-fallback {
+  background:
+    radial-gradient(600px circle at 25% 25%, rgba(34, 211, 238, 0.14), transparent 55%),
+    radial-gradient(500px circle at 80% 70%, rgba(59, 130, 246, 0.16), transparent 55%);
+}
+
+/* Glassmorphism Cards & Panels */
+.vault-glass {
+  background: var(--vault-surface);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--vault-border);
+  box-shadow:
+    0 20px 50px -15px rgba(2, 6, 23, 0.8),
+    0 0 28px -10px rgba(34, 211, 238, 0.14),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
+}
+
+.vault-glass-strong {
+  background: var(--vault-surface-strong);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border: 1px solid rgba(56, 189, 248, 0.24);
+  box-shadow:
+    0 24px 60px -12px rgba(2, 6, 23, 0.9),
+    0 0 36px -12px rgba(14, 165, 233, 0.22),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.1);
+}
+
+/* Inputs & Controls on Dark Theme */
+.vault-input {
+  background: rgba(6, 12, 28, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  color: #f8fafc;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+.vault-input::placeholder {
+  color: #64748b;
+}
+
+.vault-input:focus {
+  outline: none;
+  background: rgba(8, 16, 36, 0.92);
+  border-color: rgba(34, 211, 238, 0.7);
+  box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.18);
+}
+
+.vault-select {
+  background-color: rgba(8, 16, 36, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  color: #e2e8f0;
+}
+
+.vault-select option {
+  background-color: #0b142c;
+  color: #f1f5f9;
+}
+
+/* Accessible visible focus rings for keyboard navigation */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid #22d3ee !important;
+  outline-offset: 2px !important;
+}
+
+/* Subtle 3D Hover / Tap Depth for Dashboard Cards */
+.vault-card-3d {
+  transform-style: preserve-3d;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease, box-shadow 0.22s ease;
+  will-change: transform;
+}
+
+.vault-card-3d:hover {
+  border-color: rgba(34, 211, 238, 0.42);
+  box-shadow:
+    0 18px 38px -12px rgba(2, 6, 23, 0.85),
+    0 0 24px -6px rgba(34, 211, 238, 0.24);
+}
+
+.vault-card-3d:active {
+  transform: scale(0.985) translateZ(0) !important;
+}
+
+/* 3D Folder Card with Opening Flap Animation */
+.folder-3d-card {
+  perspective: 750px;
+}
+
+.folder-3d-icon {
+  position: relative;
+  width: 46px;
+  height: 38px;
+  transform-style: preserve-3d;
+  flex-shrink: 0;
+}
+
+.folder-3d-back {
+  position: absolute;
+  inset: 0;
+  border-radius: 9px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+.folder-3d-tab {
+  position: absolute;
+  top: -5px;
+  left: 3px;
+  width: 19px;
+  height: 8px;
+  border-radius: 5px 5px 0 0;
+}
+
+.folder-3d-paper {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  top: 5px;
+  height: 18px;
+  border-radius: 4px;
+  background: rgba(241, 245, 249, 0.9);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.folder-3d-front {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 29px;
+  border-radius: 8px;
+  transform-origin: bottom center;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), filter 0.25s ease;
+  box-shadow:
+    0 8px 16px -6px rgba(2, 6, 23, 0.7),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.folder-3d-card:hover .folder-3d-front,
+.folder-3d-card:focus-visible .folder-3d-front,
+.folder-3d-card.folder-opening .folder-3d-front {
+  transform: rotateX(-28deg);
+  filter: brightness(1.1);
+}
+
+.folder-3d-card:hover .folder-3d-paper,
+.folder-3d-card:focus-visible .folder-3d-paper,
+.folder-3d-card.folder-opening .folder-3d-paper {
+  transform: translateY(-4px);
+}
+
+.folder-3d-card.folder-opening .folder-3d-front {
+  transform: rotateX(-48deg);
+}
+
+/* Dropzone active state */
 .dropzone-active {
-  border-color: #6366f1 !important;
-  background-color: rgba(99, 102, 241, 0.08) !important;
+  border-color: #22d3ee !important;
+  background-color: rgba(34, 211, 238, 0.1) !important;
+  box-shadow: 0 0 32px -6px rgba(34, 211, 238, 0.35) !important;
   transform: scale(1.01);
 }
 
+/* Animations */
 .fade-in {
-  animation: fadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: fadeIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 @keyframes fadeIn {
@@ -26,25 +232,78 @@
   }
 }
 
-/* Custom scrollbars */
+@keyframes pulse-cyan {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(34, 211, 238, 0.45); }
+  50% { box-shadow: 0 0 0 8px rgba(34, 211, 238, 0); }
+}
+
+.vault-fab-glow {
+  animation: pulse-cyan 2.8s infinite;
+}
+
+/* Mobile Modal Bottom Sheet Presentation (<768px) */
+@media (max-width: 767px) {
+  .vault-modal-backdrop {
+    align-items: flex-end !important;
+    padding: 0 !important;
+  }
+
+  .vault-modal-sheet {
+    width: 100% !important;
+    max-width: 100% !important;
+    border-radius: 1.5rem 1.5rem 0 0 !important;
+    border-bottom: none !important;
+    max-height: 90vh !important;
+    animation: sheetSlideUp 0.26s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
+  .vault-sheet-handle {
+    display: flex !important;
+  }
+}
+
+@keyframes sheetSlideUp {
+  from {
+    opacity: 0.5;
+    transform: translateY(36px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Touch Target Minimum 44px on Mobile */
+@media (max-width: 767px) {
+  .touch-target {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
+/* Custom Dark Scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #f1f5f9;
+  background: rgba(4, 8, 20, 0.6);
 }
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: rgba(56, 189, 248, 0.28);
   border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: rgba(34, 211, 238, 0.5);
 }
 
-/* Glassmorphism helpers */
-.glass-panel {
-  background: rgba(255, 255, 255, 0.9);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+@media (prefers-reduced-motion: reduce) {
+  .vault-card-3d,
+  .folder-3d-front,
+  .folder-3d-paper,
+  .fade-in,
+  .vault-fab-glow {
+    animation: none !important;
+    transition: none !important;
+  }
 }

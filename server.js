@@ -10,6 +10,7 @@ const fileRouter = require('./routes/fileRoutes');
 const shareRouter = require('./routes/shareRoutes');
 const folderRouter = require('./routes/folderRoutes');
 const { testTextBeeConnection } = require('./services/smsService');
+const { testEmailConnection } = require('./services/emailService');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -78,6 +79,27 @@ app.get('/api/diagnose/textbee', async (req, res) => {
         : result.error
         ? 'Fix the error above, then redeploy on Vercel'
         : 'Configuration looks good! If SMS still fails, check device is online in TextBee app.'
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// ─── Email (Google Mail SMTP) Diagnostic Endpoint ────────────────────────────
+// Visit: /api/diagnose/email  to check your Gmail SMTP configuration live
+app.get('/api/diagnose/email', async (req, res) => {
+  try {
+    const result = await testEmailConnection();
+    const healthy = result.emailUserSet && result.emailPassSet && result.smtpVerified && !result.error;
+    res.status(healthy ? 200 : 400).json({
+      success: healthy,
+      service: 'Google Mail SMTP',
+      ...result,
+      instructions: !result.emailUserSet || !result.emailPassSet
+        ? 'Go to Vercel → Project → Settings → Environment Variables → Add GOOGLE_MAIL_USER and GOOGLE_MAIL_APP_PASS, then redeploy'
+        : result.error
+        ? 'Check your 16-character Google App Password (myaccount.google.com/apppasswords) and redeploy on Vercel'
+        : 'Gmail SMTP configuration verified! Real email OTPs are active.'
     });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });

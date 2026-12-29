@@ -7,6 +7,10 @@ const { sendSmsOtp, formatE164 } = require('./smsService');
 const OTP_TTL = parseInt(process.env.OTP_TTL || '600'); // 10 minutes
 const SESSION_TTL = parseInt(process.env.SESSION_TTL || '604800'); // 7 days
 
+function isProductionEnv() {
+  return Boolean(process.env.VERCEL) || process.env.NODE_ENV === 'production';
+}
+
 // Helper to generate 6-digit OTP
 function generateOtp() {
   return Math.floor(100000 + Math.random() * 900000).toString();
@@ -66,6 +70,7 @@ async function requestOtp(type, value, mode = 'login', signupDetails = {}) {
 
   const normalized = normalizeIdentifier(type, value);
   const otpKey = `otp:${type}:${normalized}`;
+  const pendingKey = mode === 'signup' ? `pending_signup:${type}:${normalized}` : null;
   const code = generateOtp();
 
   // Validate according to mode: 'signup' vs 'login'
@@ -87,7 +92,6 @@ async function requestOtp(type, value, mode = 'login', signupDetails = {}) {
     }
 
     // Save pending signup profile in Redis alongside OTP
-    const pendingKey = `pending_signup:${type}:${normalized}`;
     const pendingData = {
       name: (signupDetails.name || '').trim() || (type === 'email' ? normalized.split('@')[0] : `User_${normalized.slice(-4)}`),
       email: emailToCheck,
@@ -107,33 +111,53 @@ async function requestOtp(type, value, mode = 'login', signupDetails = {}) {
   // Save OTP in Redis with expiry
   await redis.set(otpKey, code, 'EX', OTP_TTL);
 
+  const cleanupStoredOtp = async () => {
+    const keysToDelete = pendingKey ? [otpKey, pendingKey] : [otpKey];
+    await redis.del(...keysToDelete).catch(() => {});
+  };
+
   // Send OTP
-  if (type === 'email') {
-    const emailResult = await sendOtpEmail(normalized, code);
-    return {
-      success: true,
-      type: 'email',
-      target: normalized,
-      mode,
-      expiresIn: OTP_TTL,
-      previewOtp: emailResult.previewMode ? emailResult.otpCode : undefined,
-      message: emailResult.previewMode
-        ? `OTP generated! Check email or use preview OTP: ${emailResult.otpCode}`
-        : `OTP sent successfully to ${normalized}`
-    };
-  } else {
-    const smsResult = await sendSmsOtp(normalized, code);
-    return {
-      success: true,
-      type: 'mobile',
-      target: normalized,
-      mode,
-      expiresIn: OTP_TTL,
-      previewOtp: smsResult.previewMode ? smsResult.otpCode : undefined,
-      textbeeQueued: !smsResult.previewMode,
-      textbeeBatchId: smsResult.batchId || null,
-      message: smsResult.message || `OTP sent to mobile ${normalized}`
-    };
+  try {
+    if (type === 'email') {
+      const emailResult = await sendOtpEmail(normalized, code);
+      if (isProductionEnv() && (emailResult.previewMode || emailResult.otpCode)) {
+        const err = new Error('Email OTP delivery failed: preview mode is disabled in production.');
+        err.statusCode = 503;
+        throw err;
+      }
+      return {
+        success: true,
+        type: 'email',
+        target: normalized,
+        mode,
+        expiresIn: OTP_TTL,
+        previewOtp: !isProductionEnv() && emailResult.previewMode ? emailResult.otpCode : undefined,
+        message: !isProductionEnv() && emailResult.previewMode
+          ? `OTP generated! Check email or use preview OTP: ${emailResult.otpCode}`
+          : `OTP sent successfully to ${normalized}`
+      };
+    } else {
+      const smsResult = await sendSmsOtp(normalized, code);
+      if (isProductionEnv() && (smsResult.previewMode || smsResult.otpCode)) {
+        const err = new Error('SMS OTP delivery failed: preview mode is disabled in production.');
+        err.statusCode = 503;
+        throw err;
+      }
+      return {
+        success: true,
+        type: 'mobile',
+        target: normalized,
+        mode,
+        expiresIn: OTP_TTL,
+        previewOtp: !isProductionEnv() && smsResult.previewMode ? smsResult.otpCode : undefined,
+        textbeeQueued: !smsResult.previewMode,
+        textbeeBatchId: smsResult.batchId || null,
+        message: smsResult.message || `OTP sent to mobile ${normalized}`
+      };
+    }
+  } catch (deliveryErr) {
+    await cleanupStoredOtp();
+    throw deliveryErr;
   }
 }
 

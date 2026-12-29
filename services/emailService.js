@@ -2,25 +2,38 @@ const nodemailer = require('nodemailer');
 require('dotenv').config();
 
 let transporter = null;
+let cachedCredKey = null;
+
+function isProductionEnv() {
+  return Boolean(process.env.VERCEL) || process.env.NODE_ENV === 'production';
+}
 
 function getGoogleTransporter() {
-  if (transporter) return transporter;
-
   const user = process.env.GOOGLE_MAIL_USER || process.env.GMAIL_USER || process.env.SMTP_USER;
   const pass = process.env.GOOGLE_MAIL_APP_PASS || process.env.GMAIL_APP_PASSWORD || process.env.SMTP_PASS;
 
-  if (user && pass && user.trim() !== '' && pass.trim() !== '') {
-    transporter = nodemailer.createTransport({
-      service: 'gmail',
-      host: 'smtp.gmail.com',
-      port: 465,
-      secure: true,
-      auth: {
-        user: user.trim(),
-        pass: pass.trim().replace(/\s+/g, '') // remove spaces from 16-char app pass
-      }
-    });
+  if (!user || !pass || user.trim() === '' || pass.trim() === '') {
+    transporter = null;
+    cachedCredKey = null;
+    return null;
   }
+
+  const credKey = `${user.trim()}:${pass.trim()}`;
+  if (transporter && cachedCredKey === credKey) {
+    return transporter;
+  }
+
+  transporter = nodemailer.createTransport({
+    service: 'gmail',
+    host: 'smtp.gmail.com',
+    port: 465,
+    secure: true,
+    auth: {
+      user: user.trim(),
+      pass: pass.trim().replace(/\s+/g, '') // remove spaces from 16-char app pass
+    }
+  });
+  cachedCredKey = credKey;
   return transporter;
 }
 
@@ -35,6 +48,12 @@ async function sendOtpEmail(email, otp) {
   const senderEmail = process.env.GOOGLE_MAIL_USER || process.env.GMAIL_USER || process.env.SMTP_USER;
 
   if (!mailTransporter || !senderEmail) {
+    if (isProductionEnv()) {
+      const err = new Error('Email OTP delivery is not configured on the server. Set GOOGLE_MAIL_USER and GOOGLE_MAIL_APP_PASS in environment variables.');
+      err.statusCode = 503;
+      throw err;
+    }
+
     console.log(`\n======================================================`);
     console.log(`📧 [GOOGLE MAIL - PREVIEW MODE]`);
     console.log(`Recipient : ${email}`);
@@ -114,7 +133,12 @@ async function sendOtpEmail(email, otp) {
     };
   } catch (error) {
     console.error(`❌ [Google Mail] Failed to send email to ${email}:`, error.message);
-    // Return preview mode so user is never locked out during configuration
+    if (isProductionEnv()) {
+      const err = new Error(`Failed to send verification email via Google Mail (${error.message}). Please check Gmail SMTP configuration.`);
+      err.statusCode = 502;
+      throw err;
+    }
+    // Local development fallback only
     return {
       success: true,
       previewMode: true,
@@ -124,6 +148,45 @@ async function sendOtpEmail(email, otp) {
   }
 }
 
+function maskEmail(email) {
+  if (!email || !email.includes('@')) return '(not set)';
+  const [local, domain] = email.trim().split('@');
+  const visible = local.slice(0, Math.min(2, local.length));
+  return `${visible}***@${domain}`;
+}
+
+/**
+ * Standalone connectivity test — verifies Gmail SMTP credentials without sending an OTP.
+ */
+async function testEmailConnection() {
+  const user = process.env.GOOGLE_MAIL_USER || process.env.GMAIL_USER || process.env.SMTP_USER;
+  const pass = process.env.GOOGLE_MAIL_APP_PASS || process.env.GMAIL_APP_PASSWORD || process.env.SMTP_PASS;
+
+  const result = {
+    emailUserSet: Boolean(user && user.trim() !== ''),
+    emailPassSet: Boolean(pass && pass.trim() !== ''),
+    senderPreview: maskEmail(user),
+    smtpVerified: false,
+    error: null
+  };
+
+  if (!result.emailUserSet || !result.emailPassSet) {
+    result.error = 'GOOGLE_MAIL_USER and/or GOOGLE_MAIL_APP_PASS are not configured in environment variables';
+    return result;
+  }
+
+  try {
+    const mailTransporter = getGoogleTransporter();
+    await mailTransporter.verify();
+    result.smtpVerified = true;
+  } catch (err) {
+    result.error = `Gmail SMTP verification failed: ${err.message}`;
+  }
+
+  return result;
+}
+
 module.exports = {
-  sendOtpEmail
+  sendOtpEmail,
+  testEmailConnection
 };

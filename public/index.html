@@ -1,289 +1,334 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CloudVault - Secure File Backup & Storage</title>
+  <title>CloudVault 3D - Digital Vault Backup</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Font Awesome Icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <!-- Google Fonts: Inter -->
+  <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/styles.css">
   <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
-          },
-          colors: {
-            brand: {
-              50: '#eef2ff',
-              100: '#e0e7ff',
-              500: '#6366f1',
-              600: '#4f46e5',
-              700: '#4338ca',
+    if (typeof tailwind !== 'undefined') {
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+              mono: ['"JetBrains Mono"', 'monospace'],
+            },
+            colors: {
+              brand: {
+                50: '#ecfeff',
+                100: '#cffafe',
+                400: '#22d3ee',
+                500: '#06b6d4',
+                600: '#0284c7',
+                700: '#0369a1',
+              }
             }
           }
         }
-      }
+      };
     }
   </script>
 </head>
-<body class="bg-slate-50 font-sans text-slate-800 antialiased min-h-screen flex flex-col selection:bg-indigo-500 selection:text-white">
+<body class="vault-body font-sans text-slate-100 antialiased min-h-screen flex flex-col selection:bg-cyan-400 selection:text-slate-950">
+
+  <!-- Ambient 3D WebGL Background (Non-blocking, pauses when tab hidden) -->
+  <canvas id="vault-bg-canvas" class="vault-canvas-bg" aria-hidden="true"></canvas>
 
   <!-- Toast Notification Container -->
-  <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-2 max-w-md w-full pointer-events-none"></div>
+  <div id="toast-container" class="fixed top-4 right-4 left-4 sm:left-auto z-[70] flex flex-col gap-2 sm:max-w-md w-auto sm:w-full pointer-events-none"></div>
 
-  <!-- AUTH VIEW (When not logged in) -->
-  <section id="auth-section" class="flex-1 flex items-center justify-center p-4 sm:p-6 lg:p-8">
-    <div class="w-full max-w-md bg-white rounded-2xl shadow-xl border border-slate-100 overflow-hidden fade-in">
-      
-      <!-- Brand Header -->
-      <div class="bg-gradient-to-br from-indigo-600 via-indigo-700 to-purple-800 p-8 text-white text-center relative overflow-hidden">
-        <div class="absolute -right-10 -bottom-10 w-36 h-36 bg-white/10 rounded-full blur-2xl"></div>
-        <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-white/15 backdrop-blur-md mb-4 shadow-inner ring-1 ring-white/20">
-          <i class="fa-solid fa-cloud-arrow-up text-3xl text-indigo-100"></i>
+  <!-- =================================================================== -->
+  <!-- AUTH VIEW (When not logged in)                                      -->
+  <!-- =================================================================== -->
+  <section id="auth-section" class="relative z-10 flex-1 flex items-center justify-center px-4 py-6 sm:p-6 lg:p-10">
+    <div class="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
+
+      <!-- Left / Top Interactive 3D Vault & Cloud Stage -->
+      <div class="lg:col-span-6 flex flex-col items-center text-center lg:text-left lg:items-start">
+        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full vault-glass text-xs font-semibold text-cyan-300 border border-cyan-400/30 mb-3">
+          <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
+          <span>Encrypted Digital Vault • Valkey TLS</span>
         </div>
-        <h1 class="text-2xl font-bold tracking-tight">CloudVault Backup</h1>
-        <p id="auth-card-subtitle" class="text-indigo-200 text-sm mt-1">High-speed file backup powered by Valkey / Redis</p>
 
-        <!-- Valkey Cloud DB Status Badge -->
-        <div class="mt-4 inline-flex items-center gap-2 px-3 py-1 bg-black/20 rounded-full text-xs font-medium text-emerald-300 border border-emerald-500/20">
-          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-          <span>Valkey TLS Cloud Connected</span>
+        <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight text-white leading-tight">
+          CloudVault <span class="text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 via-sky-400 to-indigo-400">3D Backup</span>
+        </h1>
+        <p class="text-xs sm:text-sm text-slate-300/90 mt-2 max-w-md">
+          Your personal digital vault in the cloud. Move or drag the vault below—verify OTP to unlock the vault door.
+        </p>
+
+        <!-- 3D Interactive Vault Container -->
+        <div class="relative w-full max-w-[360px] sm:max-w-[440px] h-[220px] sm:h-[300px] lg:h-[360px] mt-4 rounded-3xl vault-glass overflow-hidden vault-interactive-stage flex items-center justify-center">
+          <div id="vault-auth-stage" class="w-full h-full"></div>
+
+          <!-- 2D Fallback Emblem (visible if WebGL disabled or prefers-reduced-motion) -->
+          <div id="vault-auth-2d-fallback" class="hidden absolute inset-0 flex flex-col items-center justify-center p-6 pointer-events-none">
+            <div class="w-24 h-24 rounded-3xl bg-gradient-to-br from-cyan-500/25 to-blue-600/25 border border-cyan-400/40 flex items-center justify-center shadow-[0_0_40px_rgba(34,211,238,0.28)]">
+              <i class="fa-solid fa-vault text-4xl text-cyan-300"></i>
+            </div>
+            <span class="mt-3 text-[11px] font-mono uppercase tracking-widest text-cyan-300/80">2D Secure Mode Active</span>
+          </div>
+
+          <div class="absolute bottom-2.5 left-3 right-3 flex items-center justify-between text-[10px] font-mono text-cyan-200/70 pointer-events-none">
+            <span><i class="fa-solid fa-shield-halved text-cyan-400 mr-1"></i>AES / TLS 21513</span>
+            <span class="hidden sm:inline">Move pointer or swipe to inspect</span>
+            <span class="sm:hidden">Touch vault to interact</span>
+          </div>
         </div>
       </div>
 
-      <!-- Auth Form Container -->
-      <div class="p-6 sm:p-8">
-        
-        <!-- Step 1: Identifier Input (Login OR Signup) -->
-        <div id="auth-step-input">
-          
-          <!-- Mode Switcher: Sign In vs Sign Up -->
-          <div class="flex border-b border-slate-200 mb-6">
-            <button id="btn-mode-signin" type="button" onclick="setAuthMode('login')" class="flex-1 py-3 text-xs sm:text-sm font-bold border-b-2 border-indigo-600 text-indigo-600 transition-all flex items-center justify-center gap-1.5">
-              <i class="fa-solid fa-arrow-right-to-bracket"></i>
-              <span>Sign In</span>
-            </button>
-            <button id="btn-mode-signup" type="button" onclick="setAuthMode('signup')" class="flex-1 py-3 text-xs sm:text-sm font-bold border-b-2 border-transparent text-slate-400 hover:text-slate-700 transition-all flex items-center justify-center gap-1.5">
-              <i class="fa-solid fa-user-plus"></i>
-              <span>Create Account</span>
-            </button>
+      <!-- Right / Bottom Glass Auth Card (All native HTML IDs preserved) -->
+      <div class="lg:col-span-6 w-full max-w-md mx-auto">
+        <div class="w-full vault-glass-strong rounded-3xl overflow-hidden fade-in">
+
+          <!-- Card Header -->
+          <div class="px-6 pt-6 pb-5 border-b border-cyan-400/15 bg-gradient-to-br from-sky-500/15 via-indigo-500/10 to-transparent text-center relative overflow-hidden">
+            <div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-cyan-400/15 border border-cyan-400/30 mb-3 shadow-[0_0_24px_rgba(34,211,238,0.25)]">
+              <i class="fa-solid fa-cloud-arrow-up text-xl text-cyan-300"></i>
+            </div>
+            <h2 class="text-xl font-bold tracking-tight text-white">Access Your Vault</h2>
+            <p id="auth-card-subtitle" class="text-cyan-200/80 text-xs sm:text-sm mt-1">Sign in to access your file backup vault</p>
           </div>
 
-          <!-- ================= LOGIN FORM CONTAINER ================= -->
-          <div id="container-mode-login">
-            <!-- Auth Method Tabs -->
-            <div class="flex p-1 bg-slate-100 rounded-xl mb-5">
-              <button id="tab-email" type="button" class="flex-1 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-white text-indigo-600 shadow-sm transition-all flex items-center justify-center gap-2">
-                <i class="fa-brands fa-google text-red-500"></i>
-                <span>Google Mail</span>
-              </button>
-              <button id="tab-mobile" type="button" class="flex-1 py-2 text-xs sm:text-sm font-semibold rounded-lg text-slate-500 hover:text-slate-800 transition-all flex items-center justify-center gap-2">
-                <i class="fa-solid fa-comment-sms text-emerald-600"></i>
-                <span>TextBee SMS</span>
-              </button>
+          <!-- Auth Form Container -->
+          <div class="p-5 sm:p-7">
+
+            <!-- Step 1: Identifier Input (Login OR Signup) -->
+            <div id="auth-step-input">
+
+              <!-- Mode Switcher: Sign In vs Sign Up -->
+              <div class="flex border-b border-slate-700/70 mb-5">
+                <button id="btn-mode-signin" type="button" onclick="setAuthMode('login')" class="touch-target flex-1 py-3 text-xs sm:text-sm font-bold border-b-2 border-cyan-400 text-cyan-300 transition-all flex items-center justify-center gap-1.5">
+                  <i class="fa-solid fa-arrow-right-to-bracket"></i>
+                  <span>Sign In</span>
+                </button>
+                <button id="btn-mode-signup" type="button" onclick="setAuthMode('signup')" class="touch-target flex-1 py-3 text-xs sm:text-sm font-bold border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition-all flex items-center justify-center gap-1.5">
+                  <i class="fa-solid fa-user-plus"></i>
+                  <span>Create Account</span>
+                </button>
+              </div>
+
+              <!-- ================= LOGIN FORM CONTAINER ================= -->
+              <div id="container-mode-login">
+                <!-- Auth Method Tabs -->
+                <div class="flex p-1 bg-slate-950/70 border border-slate-800 rounded-xl mb-5 gap-1">
+                  <button id="tab-email" type="button" class="touch-target flex-1 py-2.5 text-xs sm:text-sm font-semibold rounded-lg bg-cyan-500/20 text-cyan-200 border border-cyan-400/35 shadow-sm transition-all flex items-center justify-center gap-2">
+                    <i class="fa-brands fa-google text-rose-400"></i>
+                    <span>Google Mail</span>
+                  </button>
+                  <button id="tab-mobile" type="button" class="touch-target flex-1 py-2.5 text-xs sm:text-sm font-semibold rounded-lg text-slate-400 hover:text-slate-200 border border-transparent transition-all flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-comment-sms text-emerald-400"></i>
+                    <span>TextBee SMS</span>
+                  </button>
+                </div>
+
+                <form id="form-login" onsubmit="event.preventDefault(); handleRequestOtp();">
+                  <!-- Email Field -->
+                  <div id="field-email-container">
+                    <label for="input-email" class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-2">Google / Email Address</label>
+                    <div class="relative">
+                      <i class="fa-regular fa-envelope absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                      <input id="input-email" type="email" placeholder="you@gmail.com" class="vault-input w-full min-h-[44px] pl-10 pr-4 py-2.5 rounded-xl text-sm" />
+                    </div>
+                    <p class="text-xs text-slate-400 mt-2 flex items-center gap-1.5">
+                      <i class="fa-brands fa-google text-[10px] text-cyan-400"></i>
+                      <span>OTP verification code will be sent via Google Mail.</span>
+                    </p>
+                  </div>
+
+                  <!-- Mobile Field -->
+                  <div id="field-mobile-container" class="hidden">
+                    <label for="input-mobile" class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-2">Mobile Phone Number</label>
+                    <div class="relative">
+                      <i class="fa-solid fa-phone absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                      <input id="input-mobile" type="tel" placeholder="+91 98765 43210" class="vault-input w-full min-h-[44px] pl-10 pr-4 py-2.5 rounded-xl text-sm" />
+                    </div>
+                    <p class="text-xs text-slate-400 mt-2 flex items-center gap-1.5">
+                      <i class="fa-solid fa-paper-plane text-[10px] text-emerald-400"></i>
+                      <span>SMS OTP delivered via TextBee Gateway.</span>
+                    </p>
+                  </div>
+
+                  <button id="btn-send-otp" type="submit" class="touch-target w-full mt-6 py-3 px-4 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 active:scale-[0.99] text-slate-950 font-bold rounded-xl text-sm shadow-lg shadow-cyan-500/25 transition flex items-center justify-center gap-2">
+                    <span>Send Verification Code</span>
+                    <i class="fa-solid fa-arrow-right text-xs"></i>
+                  </button>
+
+                  <div class="text-center mt-5 text-xs text-slate-400">
+                    Don't have an account yet?
+                    <button type="button" onclick="setAuthMode('signup')" class="text-cyan-300 font-bold hover:underline ml-1 py-2 px-1">Create Account</button>
+                  </div>
+                </form>
+              </div>
+
+              <!-- ================= SIGN UP FORM CONTAINER ================= -->
+              <div id="container-mode-signup" class="hidden">
+                <form id="form-signup" onsubmit="event.preventDefault(); handleRequestOtp();" class="space-y-4">
+                  <!-- Full Name -->
+                  <div>
+                    <label for="signup-name" class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1.5">Full Name</label>
+                    <div class="relative">
+                      <i class="fa-regular fa-user absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                      <input id="signup-name" type="text" placeholder="John Doe" required class="vault-input w-full min-h-[44px] pl-10 pr-4 py-2 rounded-xl text-sm" />
+                    </div>
+                  </div>
+
+                  <!-- Email Address -->
+                  <div>
+                    <label for="signup-email" class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1.5">Email Address</label>
+                    <div class="relative">
+                      <i class="fa-regular fa-envelope absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                      <input id="signup-email" type="email" placeholder="you@gmail.com" required class="vault-input w-full min-h-[44px] pl-10 pr-4 py-2 rounded-xl text-sm" />
+                    </div>
+                  </div>
+
+                  <!-- Mobile Number -->
+                  <div>
+                    <label for="signup-mobile" class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1.5">Mobile Phone Number</label>
+                    <div class="relative">
+                      <i class="fa-solid fa-phone absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                      <input id="signup-mobile" type="tel" placeholder="+91 98765 43210" required class="vault-input w-full min-h-[44px] pl-10 pr-4 py-2 rounded-xl text-sm" />
+                    </div>
+                  </div>
+
+                  <!-- Verification Method Selector -->
+                  <div class="pt-1">
+                    <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-2">Send Signup Verification Code Via:</label>
+                    <div class="grid grid-cols-2 gap-2">
+                      <label class="touch-target flex items-center gap-2 p-2.5 bg-slate-950/60 border border-slate-700/80 rounded-xl cursor-pointer hover:border-cyan-400/50 transition text-xs font-medium text-slate-200">
+                        <input type="radio" name="signup-channel" value="email" checked class="accent-cyan-400" />
+                        <span class="flex items-center gap-1.5"><i class="fa-brands fa-google text-rose-400"></i> Email</span>
+                      </label>
+                      <label class="touch-target flex items-center gap-2 p-2.5 bg-slate-950/60 border border-slate-700/80 rounded-xl cursor-pointer hover:border-cyan-400/50 transition text-xs font-medium text-slate-200">
+                        <input type="radio" name="signup-channel" value="mobile" class="accent-cyan-400" />
+                        <span class="flex items-center gap-1.5"><i class="fa-solid fa-comment-sms text-emerald-400"></i> Mobile SMS</span>
+                      </label>
+                    </div>
+                  </div>
+
+                  <button id="btn-signup-submit" type="submit" class="touch-target w-full mt-2 py-3 px-4 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 active:scale-[0.99] text-slate-950 font-bold rounded-xl text-sm shadow-lg shadow-cyan-500/25 transition flex items-center justify-center gap-2">
+                    <span>Create Account & Verify</span>
+                    <i class="fa-solid fa-arrow-right text-xs"></i>
+                  </button>
+
+                  <div class="text-center mt-4 text-xs text-slate-400">
+                    Already have an account?
+                    <button type="button" onclick="setAuthMode('login')" class="text-cyan-300 font-bold hover:underline ml-1 py-2 px-1">Sign In</button>
+                  </div>
+                </form>
+              </div>
+
             </div>
 
-            <form id="form-login" onsubmit="event.preventDefault(); handleRequestOtp();">
-              <!-- Email Field -->
-              <div id="field-email-container">
-                <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-2">Google / Email Address</label>
-                <div class="relative">
-                  <i class="fa-regular fa-envelope absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
-                  <input id="input-email" type="email" placeholder="you@gmail.com" class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition" />
+            <!-- Step 2: OTP Verification -->
+            <div id="auth-step-otp" class="hidden">
+              <div class="text-center mb-6">
+                <div class="inline-flex items-center justify-center w-12 h-12 bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 rounded-full mb-3">
+                  <i class="fa-solid fa-shield-halved text-xl"></i>
                 </div>
-                <p class="text-xs text-slate-400 mt-1.5 flex items-center gap-1.5">
-                  <i class="fa-brands fa-google text-[10px] text-slate-400"></i>
-                  <span>OTP verification code will be sent via Google Mail.</span>
-                </p>
+                <h2 class="text-lg font-bold text-white">Enter Verification Code</h2>
+                <p id="otp-header-subtitle" class="text-xs text-cyan-300/80 font-medium"></p>
+                <p class="text-xs text-slate-400 mt-1">We sent an OTP to <span id="display-target-identifier" class="font-semibold text-cyan-300"></span></p>
               </div>
 
-              <!-- Mobile Field -->
-              <div id="field-mobile-container" class="hidden">
-                <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-2">Mobile Phone Number</label>
-                <div class="relative">
-                  <i class="fa-solid fa-phone absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
-                  <input id="input-mobile" type="tel" placeholder="+91 98765 43210" class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition" />
+              <!-- Preview OTP Alert Banner (only in local dev preview mode) -->
+              <div id="preview-otp-banner" class="hidden mb-4 p-3 bg-amber-500/10 border border-amber-400/30 rounded-xl text-xs text-amber-200 flex items-start gap-2.5">
+                <i class="fa-solid fa-circle-info text-amber-400 text-sm mt-0.5"></i>
+                <div>
+                  <p class="font-semibold">Instant Test Code:</p>
+                  <p>Your OTP is <span id="preview-otp-value" class="font-mono font-bold text-amber-100 bg-amber-500/25 px-1.5 py-0.5 rounded cursor-pointer" title="Click to fill"></span> <span class="text-slate-300 text-[11px]">(Click code to auto-fill)</span></p>
                 </div>
-                <p class="text-xs text-slate-400 mt-1.5 flex items-center gap-1.5">
-                  <i class="fa-solid fa-paper-plane text-[10px] text-emerald-500"></i>
-                  <span>SMS OTP delivered via TextBee Gateway.</span>
-                </p>
               </div>
 
-              <button id="btn-send-otp" type="submit" class="w-full mt-6 py-3 px-4 bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-semibold rounded-xl text-sm shadow-lg shadow-indigo-500/25 transition flex items-center justify-center gap-2">
-                <span>Send Verification Code</span>
-                <i class="fa-solid fa-arrow-right text-xs"></i>
-              </button>
+              <form id="form-verify-otp" onsubmit="event.preventDefault(); handleVerifyOtp();">
+                <div class="mb-5">
+                  <label for="input-otp" class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-2">6-Digit Code</label>
+                  <input id="input-otp" type="text" inputmode="numeric" maxlength="6" placeholder="123456" class="vault-input w-full min-h-[48px] text-center tracking-[0.5em] font-mono text-2xl py-2.5 rounded-xl" />
+                </div>
 
-              <div class="text-center mt-5 text-xs text-slate-500">
-                Don't have an account yet? 
-                <button type="button" onclick="setAuthMode('signup')" class="text-indigo-600 font-bold hover:underline ml-1">Create Account</button>
-              </div>
-            </form>
+                <button id="btn-verify-otp" type="submit" class="touch-target w-full py-3 px-4 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 active:scale-[0.99] text-slate-950 font-bold rounded-xl text-sm shadow-lg shadow-cyan-500/25 transition flex items-center justify-center gap-2">
+                  <i class="fa-solid fa-lock-open text-xs"></i>
+                  <span>Verify & Access Vault</span>
+                </button>
+
+                <div class="flex items-center justify-between mt-4 text-xs">
+                  <button type="button" onclick="backToStepInput()" class="touch-target px-2 text-slate-400 hover:text-white transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-arrow-left"></i>
+                    <span>Change details</span>
+                  </button>
+                  <button id="btn-resend-otp" type="button" onclick="handleResendOtp()" class="touch-target px-2 text-cyan-300 hover:text-cyan-200 font-semibold transition">
+                    Resend Code
+                  </button>
+                </div>
+              </form>
+            </div>
+
           </div>
 
-          <!-- ================= SIGN UP FORM CONTAINER ================= -->
-          <div id="container-mode-signup" class="hidden">
-            <form id="form-signup" onsubmit="event.preventDefault(); handleRequestOtp();" class="space-y-4">
-              <!-- Full Name -->
-              <div>
-                <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Full Name</label>
-                <div class="relative">
-                  <i class="fa-regular fa-user absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
-                  <input id="signup-name" type="text" placeholder="John Doe" required class="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition" />
-                </div>
-              </div>
-
-              <!-- Email Address -->
-              <div>
-                <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Email Address</label>
-                <div class="relative">
-                  <i class="fa-regular fa-envelope absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
-                  <input id="signup-email" type="email" placeholder="you@gmail.com" required class="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition" />
-                </div>
-              </div>
-
-              <!-- Mobile Number -->
-              <div>
-                <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Mobile Phone Number</label>
-                <div class="relative">
-                  <i class="fa-solid fa-phone absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
-                  <input id="signup-mobile" type="tel" placeholder="+91 98765 43210" required class="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition" />
-                </div>
-              </div>
-
-              <!-- Verification Method Selector -->
-              <div class="pt-1">
-                <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-2">Send Signup Verification Code Via:</label>
-                <div class="grid grid-cols-2 gap-2">
-                  <label class="flex items-center gap-2 p-2.5 bg-slate-50 border border-slate-200 rounded-xl cursor-pointer hover:bg-indigo-50/50 hover:border-indigo-300 transition text-xs font-medium">
-                    <input type="radio" name="signup-channel" value="email" checked class="text-indigo-600 focus:ring-indigo-500" />
-                    <span class="flex items-center gap-1.5"><i class="fa-brands fa-google text-red-500"></i> Email</span>
-                  </label>
-                  <label class="flex items-center gap-2 p-2.5 bg-slate-50 border border-slate-200 rounded-xl cursor-pointer hover:bg-indigo-50/50 hover:border-indigo-300 transition text-xs font-medium">
-                    <input type="radio" name="signup-channel" value="mobile" class="text-indigo-600 focus:ring-indigo-500" />
-                    <span class="flex items-center gap-1.5"><i class="fa-solid fa-comment-sms text-emerald-600"></i> Mobile SMS</span>
-                  </label>
-                </div>
-              </div>
-
-              <button id="btn-signup-submit" type="submit" class="w-full mt-2 py-3 px-4 bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-semibold rounded-xl text-sm shadow-lg shadow-indigo-500/25 transition flex items-center justify-center gap-2">
-                <span>Create Account & Verify</span>
-                <i class="fa-solid fa-arrow-right text-xs"></i>
-              </button>
-
-              <div class="text-center mt-4 text-xs text-slate-500">
-                Already have an account? 
-                <button type="button" onclick="setAuthMode('login')" class="text-indigo-600 font-bold hover:underline ml-1">Sign In</button>
-              </div>
-            </form>
+          <!-- Footer Info -->
+          <div class="bg-slate-950/60 px-6 py-3 border-t border-slate-800/80 flex items-center justify-between text-[11px] font-mono text-slate-400">
+            <span>Valkey Redis TLS 21513</span>
+            <span>Secure Storage Vault</span>
           </div>
-
         </div>
-
-        <!-- Step 2: OTP Verification -->
-        <div id="auth-step-otp" class="hidden">
-          <div class="text-center mb-6">
-            <div class="inline-flex items-center justify-center w-12 h-12 bg-indigo-50 text-indigo-600 rounded-full mb-3">
-              <i class="fa-solid fa-shield-halved text-xl"></i>
-            </div>
-            <h2 class="text-lg font-bold text-slate-800">Enter Verification Code</h2>
-            <p id="otp-header-subtitle" class="text-xs text-slate-400 font-medium"></p>
-            <p class="text-xs text-slate-500 mt-1">We sent an OTP to <span id="display-target-identifier" class="font-semibold text-indigo-600"></span></p>
-          </div>
-
-          <!-- Preview OTP Alert Banner (if in preview/dev mode) -->
-          <div id="preview-otp-banner" class="hidden mb-4 p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-800 flex items-start gap-2.5">
-            <i class="fa-solid fa-circle-info text-amber-600 text-sm mt-0.5"></i>
-            <div>
-              <p class="font-semibold">Instant Test Code:</p>
-              <p>Your OTP is <span id="preview-otp-value" class="font-mono font-bold text-amber-900 bg-amber-100 px-1.5 py-0.5 rounded cursor-pointer" title="Click to fill"></span> <span class="text-slate-500 text-[11px]">(Click code to auto-fill)</span></p>
-            </div>
-          </div>
-
-          <form id="form-verify-otp" onsubmit="event.preventDefault(); handleVerifyOtp();">
-            <div class="mb-5">
-              <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-2">6-Digit Code</label>
-              <input id="input-otp" type="text" maxlength="6" placeholder="123456" class="w-full text-center tracking-[0.5em] font-mono text-2xl py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition" />
-            </div>
-
-            <button id="btn-verify-otp" type="submit" class="w-full py-3 px-4 bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-semibold rounded-xl text-sm shadow-lg shadow-indigo-500/25 transition flex items-center justify-center gap-2">
-              <i class="fa-solid fa-lock-open text-xs"></i>
-              <span>Verify & Access Vault</span>
-            </button>
-
-            <div class="flex items-center justify-between mt-4 text-xs">
-              <button type="button" onclick="backToStepInput()" class="text-slate-500 hover:text-slate-700 transition flex items-center gap-1">
-                <i class="fa-solid fa-arrow-left"></i>
-                <span>Change details</span>
-              </button>
-              <button id="btn-resend-otp" type="button" onclick="handleResendOtp()" class="text-indigo-600 hover:text-indigo-800 font-semibold transition">
-                Resend Code
-              </button>
-            </div>
-          </form>
-        </div>
-
       </div>
 
-      <!-- Footer Info -->
-      <div class="bg-slate-50 px-6 py-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
-        <span>Valkey Redis TLS 21513</span>
-        <span>Secure Storage Vault</span>
-      </div>
     </div>
   </section>
 
-  <!-- DASHBOARD VIEW (When logged in) -->
-  <section id="dashboard-section" class="hidden flex-1 flex flex-col">
-    
+  <!-- =================================================================== -->
+  <!-- DASHBOARD VIEW (When logged in)                                     -->
+  <!-- =================================================================== -->
+  <section id="dashboard-section" class="hidden relative z-10 flex-1 flex flex-col">
+
     <!-- Top Navbar -->
-    <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-        
+    <header class="vault-glass sticky top-0 z-30 border-t-0 border-x-0 border-b border-cyan-400/15">
+      <div class="max-w-[1600px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+
         <!-- Brand & DB Status -->
-        <div class="flex items-center gap-4">
+        <div class="flex items-center gap-3 sm:gap-4 min-w-0">
           <div class="flex items-center gap-2.5">
-            <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-md shadow-indigo-500/20">
-              <i class="fa-solid fa-cloud-arrow-up text-lg"></i>
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-400 to-blue-600 text-slate-950 flex items-center justify-center shadow-[0_0_20px_rgba(34,211,238,0.35)] shrink-0">
+              <i class="fa-solid fa-vault text-lg"></i>
             </div>
-            <div>
-              <span class="font-bold text-slate-900 text-base leading-tight block">CloudVault</span>
-              <span class="text-[11px] text-slate-400 font-medium">Backup & Storage</span>
+            <div class="truncate">
+              <span class="font-bold text-white text-base leading-tight block">CloudVault</span>
+              <span class="text-[11px] text-cyan-300/80 font-medium block">3D Digital Vault</span>
             </div>
           </div>
 
           <!-- DB Health Status Badge -->
-          <div id="db-health-badge" class="hidden sm:inline-flex items-center gap-2 px-2.5 py-1 rounded-full text-xs bg-emerald-50 text-emerald-700 border border-emerald-200">
-            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+          <div id="db-health-badge" class="hidden sm:inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs bg-emerald-500/10 text-emerald-300 border border-emerald-400/25">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
             <span id="db-status-text">Valkey Cloud: Online</span>
           </div>
         </div>
 
         <!-- User Profile Pill & Actions -->
-        <div class="flex items-center gap-3">
-          <!-- Profile Badge -->
-          <button onclick="openProfileModal()" class="flex items-center gap-2.5 p-1.5 pr-3 rounded-xl bg-slate-100 hover:bg-slate-200/80 transition text-left">
-            <div class="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 font-bold flex items-center justify-center text-xs">
+        <div class="flex items-center gap-2.5">
+          <button onclick="openProfileModal()" class="touch-target flex items-center gap-2.5 p-1.5 pr-3 rounded-xl bg-slate-900/70 hover:bg-slate-800/90 border border-slate-700/80 transition text-left">
+            <div class="w-8 h-8 rounded-lg bg-cyan-500/20 border border-cyan-400/35 text-cyan-200 font-bold flex items-center justify-center text-xs">
               <span id="user-initials">U</span>
             </div>
             <div class="hidden md:block">
-              <div id="user-display-primary" class="text-xs font-semibold text-slate-800 leading-tight">user@email.com</div>
-              <div id="user-display-secondary" class="text-[10px] text-slate-500 leading-none">Phone: +91...</div>
+              <div id="user-display-primary" class="text-xs font-semibold text-white leading-tight">user@email.com</div>
+              <div id="user-display-secondary" class="text-[10px] text-slate-400 leading-none mt-0.5">Phone: +91...</div>
             </div>
             <i class="fa-solid fa-angle-down text-[10px] text-slate-400 ml-1"></i>
           </button>
 
           <!-- Logout Button -->
-          <button onclick="handleLogout()" title="Logout" class="w-9 h-9 rounded-xl border border-slate-200 hover:bg-rose-50 hover:border-rose-200 hover:text-rose-600 text-slate-500 transition flex items-center justify-center text-sm">
+          <button onclick="handleLogout()" title="Logout" aria-label="Logout" class="touch-target w-11 h-11 sm:w-10 sm:h-10 rounded-xl bg-slate-900/70 border border-slate-700/80 hover:bg-rose-500/15 hover:border-rose-400/40 hover:text-rose-300 text-slate-300 transition flex items-center justify-center text-sm">
             <i class="fa-solid fa-arrow-right-from-bracket"></i>
           </button>
         </div>
@@ -291,416 +336,530 @@
       </div>
     </header>
 
-    <!-- Main Content Area -->
-    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-      
-      <!-- Metrics Overview Cards -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <!-- Card 1: Total Files -->
-        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center gap-4">
-          <div class="w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-xl">
-            <i class="fa-solid fa-folder-open"></i>
-          </div>
-          <div>
-            <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider block">Total Backups</span>
-            <span id="stat-total-files" class="text-2xl font-bold text-slate-800 leading-tight">0</span>
-          </div>
+    <!-- Main Workspace: Left Sidebar (Laptop) + Center Workspace -->
+    <div class="flex-1 max-w-[1600px] w-full mx-auto px-3 sm:px-6 py-5 sm:py-7 pb-28 lg:pb-8 flex gap-6">
+
+      <!-- LAPTOP LEFT SIDEBAR (Navigation & Categories) -->
+      <aside id="desktop-sidebar" aria-label="Vault navigation" class="hidden lg:flex lg:w-64 xl:w-68 shrink-0 flex-col gap-5 sticky top-24 self-start">
+        <div class="vault-glass rounded-2xl p-3.5 space-y-1.5">
+          <p class="px-3 pt-1 pb-1.5 text-[10px] font-bold uppercase tracking-widest text-cyan-300/70">Navigation</p>
+
+          <button type="button" data-nav="home" onclick="navToSection('home')" class="sidebar-nav-btn w-full min-h-[44px] px-3 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-3 bg-cyan-500/15 text-cyan-200 border border-cyan-400/30 transition">
+            <i class="fa-solid fa-house w-4 text-center"></i>
+            <span>Home Vault</span>
+          </button>
+
+          <button type="button" data-nav="upload" onclick="navToSection('upload')" class="sidebar-nav-btn w-full min-h-[44px] px-3 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-3 text-slate-300 hover:bg-slate-800/70 hover:text-white border border-transparent transition">
+            <i class="fa-solid fa-cloud-arrow-up w-4 text-center text-cyan-400"></i>
+            <span>Upload Files</span>
+          </button>
+
+          <button type="button" data-nav="starred" onclick="navToSection('starred')" class="sidebar-nav-btn w-full min-h-[44px] px-3 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-3 text-slate-300 hover:bg-slate-800/70 hover:text-white border border-transparent transition">
+            <i class="fa-solid fa-star w-4 text-center text-amber-400"></i>
+            <span>Starred</span>
+          </button>
+
+          <button type="button" data-nav="trash" onclick="navToSection('trash')" class="sidebar-nav-btn w-full min-h-[44px] px-3 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-between text-slate-300 hover:bg-slate-800/70 hover:text-white border border-transparent transition">
+            <span class="flex items-center gap-3">
+              <i class="fa-regular fa-trash-can w-4 text-center text-rose-400"></i>
+              <span>Trash Bin</span>
+            </span>
+            <span id="sidebar-trash-badge" class="hidden text-[10px] px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 font-bold">0</span>
+          </button>
+
+          <button type="button" data-nav="account" onclick="openProfileModal()" class="sidebar-nav-btn w-full min-h-[44px] px-3 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-3 text-slate-300 hover:bg-slate-800/70 hover:text-white border border-transparent transition">
+            <i class="fa-solid fa-user-gear w-4 text-center text-sky-400"></i>
+            <span>Account Settings</span>
+          </button>
         </div>
 
-        <!-- Card 2: Total Storage Used & Quota Progress -->
-        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col justify-between">
-          <div class="flex items-center gap-4">
-            <div class="w-12 h-12 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center text-xl shrink-0">
-              <i class="fa-solid fa-hard-drive"></i>
-            </div>
-            <div class="truncate">
-              <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider block">Storage Stored</span>
-              <div class="flex items-baseline gap-1.5">
-                <span id="stat-total-size" class="text-xl font-bold text-slate-800 leading-tight">0 B</span>
-                <span id="stat-quota-total" class="text-xs text-slate-400 font-medium">/ 500 MB</span>
-              </div>
-            </div>
-          </div>
-          <div class="mt-3">
-            <div class="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
-              <div id="stat-storage-progress" class="bg-gradient-to-r from-indigo-500 to-purple-600 h-1.5 rounded-full transition-all duration-300" style="width: 0%"></div>
-            </div>
-          </div>
+        <!-- Category Filters -->
+        <div class="vault-glass rounded-2xl p-3.5 space-y-1">
+          <p class="px-3 pt-1 pb-1.5 text-[10px] font-bold uppercase tracking-widest text-cyan-300/70">Categories</p>
+          <button type="button" data-cat="all" onclick="setSidebarCategory('all')" class="sidebar-cat-btn w-full min-h-[40px] px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-2.5 bg-cyan-500/15 text-cyan-200 border border-cyan-400/30 transition">
+            <i class="fa-solid fa-layer-group w-4 text-center"></i>
+            <span>All Categories</span>
+          </button>
+          <button type="button" data-cat="documents" onclick="setSidebarCategory('documents')" class="sidebar-cat-btn w-full min-h-[40px] px-3 py-2 rounded-xl text-xs font-medium flex items-center gap-2.5 text-slate-300 hover:bg-slate-800/70 border border-transparent transition">
+            <i class="fa-solid fa-file-lines w-4 text-center text-sky-400"></i>
+            <span>Documents</span>
+          </button>
+          <button type="button" data-cat="images" onclick="setSidebarCategory('images')" class="sidebar-cat-btn w-full min-h-[40px] px-3 py-2 rounded-xl text-xs font-medium flex items-center gap-2.5 text-slate-300 hover:bg-slate-800/70 border border-transparent transition">
+            <i class="fa-solid fa-image w-4 text-center text-purple-400"></i>
+            <span>Images</span>
+          </button>
+          <button type="button" data-cat="media" onclick="setSidebarCategory('media')" class="sidebar-cat-btn w-full min-h-[40px] px-3 py-2 rounded-xl text-xs font-medium flex items-center gap-2.5 text-slate-300 hover:bg-slate-800/70 border border-transparent transition">
+            <i class="fa-solid fa-photo-film w-4 text-center text-pink-400"></i>
+            <span>Audio / Video</span>
+          </button>
+          <button type="button" data-cat="archives" onclick="setSidebarCategory('archives')" class="sidebar-cat-btn w-full min-h-[40px] px-3 py-2 rounded-xl text-xs font-medium flex items-center gap-2.5 text-slate-300 hover:bg-slate-800/70 border border-transparent transition">
+            <i class="fa-solid fa-file-zipper w-4 text-center text-amber-400"></i>
+            <span>Archives / Zip</span>
+          </button>
+          <button type="button" data-cat="other" onclick="setSidebarCategory('other')" class="sidebar-cat-btn w-full min-h-[40px] px-3 py-2 rounded-xl text-xs font-medium flex items-center gap-2.5 text-slate-300 hover:bg-slate-800/70 border border-transparent transition">
+            <i class="fa-solid fa-cubes w-4 text-center text-slate-400"></i>
+            <span>Other</span>
+          </button>
         </div>
 
-        <!-- Card 3: Database Engine -->
-        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center gap-4">
-          <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl">
-            <i class="fa-solid fa-database"></i>
-          </div>
-          <div>
-            <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider block">Backup Engine</span>
-            <span class="text-sm font-bold text-slate-800 leading-tight block">Valkey / Redis Cloud</span>
-            <span class="text-[11px] text-emerald-600 font-medium">Port 21513 (TLS)</span>
-          </div>
-        </div>
+        <!-- Quick Create Folder CTA -->
+        <button type="button" onclick="openCreateFolderModal()" class="w-full min-h-[44px] px-4 py-2.5 rounded-2xl bg-gradient-to-r from-cyan-500/20 to-blue-600/20 hover:from-cyan-500/30 hover:to-blue-600/30 border border-cyan-400/35 text-cyan-200 text-xs font-bold flex items-center justify-center gap-2 transition">
+          <i class="fa-solid fa-folder-plus"></i>
+          <span>New 3D Folder</span>
+        </button>
+      </aside>
 
-        <!-- Card 4: Last Activity -->
-        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center gap-4">
-          <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl">
-            <i class="fa-solid fa-clock-rotate-left"></i>
-          </div>
-          <div>
-            <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider block">Status</span>
-            <span class="text-sm font-bold text-slate-800 leading-tight block">Live & Synced</span>
-            <span id="stat-last-sync" class="text-[11px] text-slate-400">Ready for files</span>
-          </div>
-        </div>
-      </div>
+      <!-- CENTER CONTENT AREA -->
+      <main class="flex-1 min-w-0 space-y-6">
 
-      <!-- File Upload Drop Zone -->
-      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-        <h2 class="text-base font-bold text-slate-800 mb-1 flex items-center gap-2">
-          <i class="fa-solid fa-cloud-arrow-up text-indigo-600"></i>
-          <span>Backup New Files</span>
-        </h2>
-        <p class="text-xs text-slate-500 mb-4">Upload documents, photos, archives, or any files directly to your Valkey Redis cloud vault.</p>
+        <!-- STORAGE PANEL ON TOP (with 3D Storage Ring + Telemetry Cards) -->
+        <div id="storage-panel" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
 
-        <!-- Drop area -->
-        <div id="drop-zone" class="border-2 border-dashed border-slate-200 hover:border-indigo-400 rounded-2xl p-8 text-center cursor-pointer transition-all bg-slate-50/50 hover:bg-indigo-50/20 group">
-          <input type="file" id="file-input" multiple class="hidden" />
-          <div class="w-14 h-14 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto mb-3 group-hover:scale-110 transition">
-            <i class="fa-solid fa-file-arrow-up text-2xl"></i>
-          </div>
-          <p class="text-sm font-semibold text-slate-700">
-            Drag & drop files here, or <span class="text-indigo-600 underline">browse files</span>
-          </p>
-          <p class="text-xs text-slate-400 mt-1">Supports all file formats (PDF, DOCX, ZIP, PNG, JPG, MP4, etc. up to 50MB)</p>
-        </div>
+          <!-- Storage Card with 3D Ring (Used out of 500 MB) -->
+          <div class="vault-glass vault-card-3d rounded-2xl p-4 sm:p-5 md:col-span-2 flex items-center gap-4">
+            <div class="relative w-24 h-24 shrink-0 flex items-center justify-center">
+              <!-- Three.js 3D Ring Canvas Host -->
+              <div id="storage-ring-3d" class="w-full h-full"></div>
 
-        <!-- Selected files staging list -->
-        <div id="staging-container" class="hidden mt-4 space-y-3">
-          <div class="flex items-center justify-between text-xs font-semibold text-slate-600">
-            <span>Selected Files (<span id="staging-count">0</span>)</span>
-            <button type="button" onclick="clearStagedFiles()" class="text-rose-500 hover:underline">Clear all</button>
-          </div>
-          
-          <div id="staging-list" class="space-y-2 max-h-48 overflow-y-auto pr-1"></div>
+              <!-- 2D SVG Ring Fallback -->
+              <svg id="storage-ring-2d-fallback" class="hidden w-24 h-24 -rotate-90" viewBox="0 0 96 96" aria-hidden="true">
+                <circle cx="48" cy="48" r="38" fill="none" stroke="rgba(15,32,68,0.9)" stroke-width="8"></circle>
+                <circle id="storage-ring-svg-arc" cx="48" cy="48" r="38" fill="none" stroke="#22d3ee" stroke-width="8" stroke-linecap="round" stroke-dasharray="238.76" stroke-dashoffset="238.76"></circle>
+              </svg>
 
-          <!-- Destination Folder Selector -->
-          <div class="flex items-center gap-2 text-xs pt-1">
-            <span class="text-slate-500 font-medium"><i class="fa-regular fa-folder text-indigo-500"></i> Upload destination:</span>
-            <select id="upload-target-folder" class="px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
-              <option value="root">📁 Home (Root)</option>
-            </select>
-          </div>
-
-          <!-- Upload Action Button & Progress Bar -->
-          <div class="pt-2">
-            <div id="upload-progress-container" class="hidden mb-3">
-              <div class="flex justify-between text-xs font-semibold text-slate-600 mb-1">
-                <span>Backing up to Valkey Cloud...</span>
-                <span id="upload-progress-percentage">0%</span>
-              </div>
-              <div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
-                <div id="upload-progress-bar" class="bg-indigo-600 h-2 rounded-full transition-all duration-200" style="width: 0%"></div>
-              </div>
+              <span id="storage-ring-percent-label" class="absolute inset-0 flex items-center justify-center text-xs font-mono font-bold text-cyan-200 pointer-events-none">0%</span>
             </div>
 
-            <button id="btn-start-upload" onclick="startFileUpload()" class="w-full sm:w-auto px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-semibold rounded-xl text-sm shadow-md shadow-indigo-500/20 transition flex items-center justify-center gap-2">
-              <i class="fa-solid fa-cloud-arrow-up"></i>
-              <span>Upload to Valkey Cloud Vault</span>
-            </button>
-          </div>
-        </div>
-
-      </div>
-
-      <!-- File Vault Management Section -->
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-        
-        <!-- Header & Filter Toolbar -->
-        <div class="p-5 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <h3 class="text-base font-bold text-slate-800">Your Backed Up Files</h3>
-            <p class="text-xs text-slate-400">Stored safely inside the Valkey database</p>
-          </div>
-
-          <div class="flex flex-wrap items-center gap-3">
-            <!-- Search Input -->
-            <div class="relative flex-1 sm:w-64">
-              <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-              <input id="input-search-files" type="text" placeholder="Search files..." class="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white" oninput="filterFiles()" />
-            </div>
-
-            <!-- Category Filter Dropdown -->
-            <select id="select-filter-category" onchange="filterFiles()" class="text-xs py-1.5 px-3 bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
-              <option value="all">All Categories</option>
-              <option value="documents">Documents</option>
-              <option value="images">Images</option>
-              <option value="media">Audio / Video</option>
-              <option value="archives">Archives / Zip</option>
-              <option value="other">Other</option>
-            </select>
-
-            <!-- Starred Filter Button -->
-            <button id="btn-filter-starred" onclick="toggleStarredFilter()" title="Filter Starred Favorites" class="px-3 py-1.5 text-xs font-semibold bg-slate-50 text-slate-600 hover:bg-amber-50 hover:text-amber-600 rounded-lg transition flex items-center gap-1.5 border border-slate-200">
-              <i id="filter-star-icon" class="fa-regular fa-star text-amber-500"></i>
-              <span>Starred</span>
-            </button>
-
-            <!-- Trash View Toggle Button -->
-            <button id="btn-view-trash" onclick="toggleTrashView()" title="View Trash Bin" class="px-3 py-1.5 text-xs font-semibold bg-slate-50 text-slate-600 hover:bg-rose-50 hover:text-rose-600 rounded-lg transition flex items-center gap-1.5 border border-slate-200">
-              <i class="fa-regular fa-trash-can text-rose-500"></i>
-              <span>Trash</span>
-              <span id="trash-badge-count" class="hidden text-[10px] px-1.5 py-0.2 rounded-full bg-rose-100 text-rose-700 font-bold">0</span>
-            </button>
-
-            <!-- Multi-Select Toggle Button -->
-            <button id="btn-toggle-select-all" onclick="toggleSelectAllFiles()" title="Select all visible files" class="px-3 py-1.5 text-xs font-semibold bg-slate-50 text-slate-600 hover:bg-slate-100 rounded-lg transition flex items-center gap-1.5 border border-slate-200">
-              <i id="select-all-icon" class="fa-regular fa-square-check"></i>
-              <span id="select-all-text">Select</span>
-            </button>
-
-            <!-- New Folder Button -->
-            <button onclick="openCreateFolderModal()" class="px-3 py-1.5 text-xs font-semibold bg-indigo-50 text-indigo-600 hover:bg-indigo-100 rounded-lg transition flex items-center gap-1.5">
-              <i class="fa-solid fa-folder-plus"></i>
-              <span>New Folder</span>
-            </button>
-
-            <!-- Refresh Button -->
-            <button onclick="refreshDashboardData()" title="Refresh files & folders" class="p-2 text-slate-500 hover:text-indigo-600 hover:bg-slate-100 rounded-lg transition text-xs">
-              <i class="fa-solid fa-rotate"></i>
-            </button>
-          </div>
-        </div>
-
-        <!-- Files Content Area -->
-        <div class="p-5">
-          <!-- Breadcrumbs & Navigation -->
-          <div id="breadcrumbs-container" class="flex items-center justify-between pb-3 mb-4 border-b border-slate-100 text-xs min-h-[36px]">
-            <!-- Normal Breadcrumb Navigation -->
-            <div id="normal-breadcrumbs" class="flex items-center justify-between w-full">
-              <div class="flex items-center gap-2 text-slate-600 font-medium">
-                <button onclick="navigateToFolder('root')" class="hover:text-indigo-600 flex items-center gap-1.5 transition font-semibold">
-                  <i class="fa-solid fa-house text-slate-400"></i>
-                  <span>Home</span>
-                </button>
-                <span id="breadcrumb-separator" class="hidden text-slate-300">/</span>
-                <span id="breadcrumb-current-folder" class="hidden font-bold text-slate-800 flex items-center gap-1.5">
-                  <i id="breadcrumb-folder-icon" class="fa-solid fa-folder text-indigo-500"></i>
-                  <span id="breadcrumb-folder-name"></span>
-                </span>
+            <div class="flex-1 min-w-0">
+              <span class="text-[11px] font-bold text-cyan-300/80 uppercase tracking-wider block">3D Vault Storage Ring</span>
+              <div class="flex items-baseline gap-1.5 mt-1 flex-wrap">
+                <span id="stat-total-size" class="text-xl sm:text-2xl font-extrabold text-white leading-tight">0 B</span>
+                <span id="stat-quota-total" class="text-xs text-slate-400 font-mono">/ 500 MB</span>
               </div>
-              <div id="folder-actions-bar" class="hidden flex items-center gap-2">
-                <button onclick="openRenameCurrentFolderModal()" title="Rename this folder" class="text-xs text-slate-500 hover:text-indigo-600 px-2.5 py-1 rounded-lg hover:bg-slate-100 transition flex items-center gap-1">
-                  <i class="fa-regular fa-pen-to-square"></i>
-                  <span>Rename</span>
-                </button>
-                <button onclick="confirmDeleteCurrentFolder()" title="Delete folder (files move to Home)" class="text-xs text-slate-400 hover:text-rose-600 px-2.5 py-1 rounded-lg hover:bg-rose-50 transition flex items-center gap-1">
-                  <i class="fa-regular fa-trash-can"></i>
-                  <span>Delete</span>
-                </button>
+              <div class="mt-3">
+                <div class="w-full bg-slate-900/90 border border-slate-800 rounded-full h-2 overflow-hidden">
+                  <div id="stat-storage-progress" class="bg-gradient-to-r from-cyan-400 via-sky-500 to-indigo-500 h-2 rounded-full transition-all duration-300 shadow-[0_0_12px_rgba(34,211,238,0.6)]" style="width: 0%"></div>
+                </div>
               </div>
-            </div>
-
-            <!-- Trash View Navigation Bar -->
-            <div id="trash-header-bar" class="hidden flex items-center justify-between w-full">
-              <div class="flex items-center gap-2">
-                <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
-                <span class="font-bold text-rose-700 text-xs">Trash Bin (Deleted items can be restored or purged)</span>
-              </div>
-              <div class="flex items-center gap-2">
-                <button onclick="handleEmptyTrash()" class="px-2.5 py-1 text-xs font-semibold bg-rose-50 text-rose-600 hover:bg-rose-100 rounded-lg transition flex items-center gap-1">
-                  <i class="fa-regular fa-trash-can"></i>
-                  <span>Empty Trash</span>
-                </button>
-                <button onclick="toggleTrashView(false)" class="px-2.5 py-1 text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 rounded-lg transition flex items-center gap-1">
-                  <i class="fa-solid fa-arrow-left"></i>
-                  <span>Back to Files</span>
-                </button>
-              </div>
+              <p class="text-[11px] text-slate-400 mt-1.5">Real-time encrypted quota allocation</p>
             </div>
           </div>
 
-          <!-- Folders Section (Rendered when at root) -->
-          <div id="folders-section" class="hidden mb-6">
-            <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
-              <i class="fa-solid fa-folder text-indigo-400"></i> Folders
-            </h4>
-            <div id="folders-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+          <!-- Card: Total Files + Engine -->
+          <div class="vault-glass vault-card-3d rounded-2xl p-4 sm:p-5 flex items-center gap-4">
+            <div class="w-12 h-12 rounded-xl bg-cyan-500/15 border border-cyan-400/25 text-cyan-300 flex items-center justify-center text-xl shrink-0">
+              <i class="fa-solid fa-folder-open"></i>
+            </div>
+            <div class="min-w-0">
+              <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Total Backups</span>
+              <span id="stat-total-files" class="text-2xl font-extrabold text-white leading-tight block">0</span>
+              <span class="text-[11px] text-cyan-300/80 font-mono">Valkey TLS 21513</span>
+            </div>
+          </div>
+
+          <!-- Card: Live Sync Status -->
+          <div class="vault-glass vault-card-3d rounded-2xl p-4 sm:p-5 flex items-center gap-4">
+            <div class="w-12 h-12 rounded-xl bg-emerald-500/15 border border-emerald-400/25 text-emerald-300 flex items-center justify-center text-xl shrink-0">
+              <i class="fa-solid fa-clock-rotate-left"></i>
+            </div>
+            <div class="min-w-0">
+              <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Vault Status</span>
+              <span class="text-sm font-bold text-white leading-tight block">Live & Synced</span>
+              <span id="stat-last-sync" class="text-[11px] text-slate-400 block truncate mt-0.5">Ready for files</span>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- FILE UPLOAD DROP ZONE & 3D CLOUD FLIGHT RECEIVER -->
+        <div id="upload-panel" class="vault-glass rounded-2xl p-4 sm:p-6">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
+            <div>
+              <h2 class="text-base font-bold text-white flex items-center gap-2">
+                <i class="fa-solid fa-cloud-arrow-up text-cyan-400"></i>
+                <span>Backup New Files</span>
+              </h2>
+              <p class="text-xs text-slate-400 mt-0.5">Upload files into the cloud vault. Progress drives the 3D upload stream.</p>
+            </div>
+
+            <!-- 3D Cloud Receiver Stage (Files fly into the cloud during upload) -->
+            <div class="relative w-full md:w-64 h-24 rounded-xl bg-slate-950/60 border border-cyan-400/20 overflow-hidden shrink-0">
+              <div id="upload-3d-stage" class="w-full h-full"></div>
+              <div id="upload-3d-fallback" class="hidden absolute inset-0 flex items-center justify-center gap-3 text-cyan-300 text-xs font-medium pointer-events-none">
+                <i class="fa-solid fa-cloud text-2xl text-cyan-400"></i>
+                <span>Cloud Receiver Ready</span>
+              </div>
+              <span class="absolute bottom-1.5 left-2.5 text-[10px] font-mono text-cyan-300/75 pointer-events-none">Cloud Stream Receiver</span>
+            </div>
+          </div>
+
+          <!-- Drop area (Keyboard accessible) -->
+          <div id="drop-zone" tabindex="0" role="button" aria-label="Drag and drop files here or press Enter to browse files" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();document.getElementById('file-input').click();}" class="border-2 border-dashed border-cyan-400/30 hover:border-cyan-300 rounded-2xl p-6 sm:p-8 text-center cursor-pointer transition-all bg-slate-950/45 hover:bg-cyan-500/5 group">
+            <input type="file" id="file-input" multiple class="hidden" />
+            <div class="w-14 h-14 rounded-2xl bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 flex items-center justify-center mx-auto mb-3 group-hover:scale-105 transition shadow-[0_0_24px_rgba(34,211,238,0.2)]">
+              <i class="fa-solid fa-file-arrow-up text-2xl"></i>
+            </div>
+            <p class="text-sm font-semibold text-slate-200">
+              Drag & drop files here, or <span class="text-cyan-300 underline">browse files</span>
+            </p>
+            <p class="text-xs text-slate-400 mt-1">Supports all file formats (PDF, DOCX, ZIP, PNG, JPG, MP4, etc. up to 50MB)</p>
+          </div>
+
+          <!-- Selected files staging list -->
+          <div id="staging-container" class="hidden mt-4 space-y-3">
+            <div class="flex items-center justify-between text-xs font-semibold text-slate-300">
+              <span>Selected Files (<span id="staging-count">0</span>)</span>
+              <button type="button" onclick="clearStagedFiles()" class="touch-target px-2 text-rose-400 hover:underline">Clear all</button>
+            </div>
+
+            <div id="staging-list" class="space-y-2 max-h-48 overflow-y-auto pr-1"></div>
+
+            <!-- Destination Folder Selector -->
+            <div class="flex flex-wrap items-center gap-2 text-xs pt-1">
+              <label for="upload-target-folder" class="text-slate-300 font-medium"><i class="fa-regular fa-folder text-cyan-400 mr-1"></i> Upload destination:</label>
+              <select id="upload-target-folder" class="vault-select min-h-[44px] sm:min-h-0 px-3 py-2 rounded-xl text-xs font-semibold">
+                <option value="root">📁 Home (Root)</option>
+              </select>
+            </div>
+
+            <!-- Upload Action Button & Progress Bar -->
+            <div class="pt-2">
+              <div id="upload-progress-container" class="hidden mb-3">
+                <div class="flex justify-between text-xs font-semibold text-cyan-200 mb-1.5">
+                  <span>Flying files into Valkey Cloud...</span>
+                  <span id="upload-progress-percentage" class="font-mono">0%</span>
+                </div>
+                <div class="w-full bg-slate-900 border border-slate-800 rounded-full h-2.5 overflow-hidden">
+                  <div id="upload-progress-bar" class="bg-gradient-to-r from-cyan-400 to-blue-500 h-2.5 rounded-full transition-all duration-150 shadow-[0_0_14px_rgba(34,211,238,0.7)]" style="width: 0%"></div>
+                </div>
+              </div>
+
+              <button id="btn-start-upload" onclick="startFileUpload()" class="touch-target w-full sm:w-auto px-6 py-3 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 active:scale-[0.99] text-slate-950 font-bold rounded-xl text-sm shadow-lg shadow-cyan-500/25 transition flex items-center justify-center gap-2">
+                <i class="fa-solid fa-cloud-arrow-up"></i>
+                <span>Upload to Valkey Cloud Vault</span>
+              </button>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- FILE VAULT MANAGEMENT SECTION -->
+        <div id="files-panel" class="vault-glass rounded-2xl overflow-hidden">
+
+          <!-- Header & Filter Toolbar -->
+          <div class="p-4 sm:p-5 border-b border-slate-800/80 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+            <div>
+              <h3 class="text-base font-bold text-white">Your Backed Up Files</h3>
+              <p class="text-xs text-slate-400">Stored safely inside the Valkey cloud database</p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 sm:gap-2.5">
+              <!-- Search Input -->
+              <div class="relative w-full sm:w-56">
+                <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                <input id="input-search-files" type="text" placeholder="Search files..." aria-label="Search files" class="vault-input w-full min-h-[44px] sm:min-h-[38px] pl-8 pr-3 py-1.5 text-xs rounded-xl" oninput="filterFiles()" />
+              </div>
+
+              <!-- Category Filter Dropdown -->
+              <select id="select-filter-category" onchange="onCategorySelectChange()" aria-label="Filter by category" class="vault-select min-h-[44px] sm:min-h-[38px] text-xs py-1.5 px-3 rounded-xl">
+                <option value="all">All Categories</option>
+                <option value="documents">Documents</option>
+                <option value="images">Images</option>
+                <option value="media">Audio / Video</option>
+                <option value="archives">Archives / Zip</option>
+                <option value="other">Other</option>
+              </select>
+
+              <!-- Starred Filter Button -->
+              <button id="btn-filter-starred" onclick="toggleStarredFilter()" title="Filter Starred Favorites" class="touch-target px-3 py-2 text-xs font-semibold bg-slate-900/70 text-slate-300 hover:bg-amber-500/15 hover:text-amber-300 rounded-xl transition flex items-center gap-1.5 border border-slate-700/80">
+                <i id="filter-star-icon" class="fa-regular fa-star text-amber-400"></i>
+                <span>Starred</span>
+              </button>
+
+              <!-- Trash View Toggle Button -->
+              <button id="btn-view-trash" onclick="toggleTrashView()" title="View Trash Bin" class="touch-target px-3 py-2 text-xs font-semibold bg-slate-900/70 text-slate-300 hover:bg-rose-500/15 hover:text-rose-300 rounded-xl transition flex items-center gap-1.5 border border-slate-700/80">
+                <i class="fa-regular fa-trash-can text-rose-400"></i>
+                <span>Trash</span>
+                <span id="trash-badge-count" class="hidden text-[10px] px-1.5 py-0.5 rounded-full bg-rose-500/25 text-rose-200 font-bold">0</span>
+              </button>
+
+              <!-- Multi-Select Toggle Button -->
+              <button id="btn-toggle-select-all" onclick="toggleSelectAllFiles()" title="Select all visible files" class="touch-target px-3 py-2 text-xs font-semibold bg-slate-900/70 text-slate-300 hover:bg-slate-800 rounded-xl transition flex items-center gap-1.5 border border-slate-700/80">
+                <i id="select-all-icon" class="fa-regular fa-square-check"></i>
+                <span id="select-all-text">Select</span>
+              </button>
+
+              <!-- New Folder Button -->
+              <button onclick="openCreateFolderModal()" class="touch-target px-3 py-2 text-xs font-semibold bg-cyan-500/15 text-cyan-200 hover:bg-cyan-500/25 border border-cyan-400/30 rounded-xl transition flex items-center gap-1.5">
+                <i class="fa-solid fa-folder-plus"></i>
+                <span>New Folder</span>
+              </button>
+
+              <!-- Refresh Button -->
+              <button onclick="refreshDashboardData()" title="Refresh files & folders" aria-label="Refresh files and folders" class="touch-target w-11 h-11 sm:w-9 sm:h-9 text-slate-400 hover:text-cyan-300 bg-slate-900/70 border border-slate-700/80 hover:border-cyan-400/35 rounded-xl transition flex items-center justify-center text-xs">
+                <i class="fa-solid fa-rotate"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Files Content Area -->
+          <div class="p-4 sm:p-5">
+            <!-- Breadcrumbs & Navigation -->
+            <div id="breadcrumbs-container" class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-slate-800/80 text-xs min-h-[44px]">
+              <!-- Normal Breadcrumb Navigation -->
+              <div id="normal-breadcrumbs" class="flex flex-wrap items-center justify-between gap-2 w-full">
+                <div class="flex items-center gap-2 text-slate-300 font-medium">
+                  <button onclick="navigateToFolder('root')" class="touch-target px-2 hover:text-cyan-300 flex items-center gap-1.5 transition font-semibold rounded-lg">
+                    <i class="fa-solid fa-house text-cyan-400"></i>
+                    <span>Home</span>
+                  </button>
+                  <span id="breadcrumb-separator" class="hidden text-slate-600">/</span>
+                  <span id="breadcrumb-current-folder" class="hidden font-bold text-white flex items-center gap-1.5">
+                    <i id="breadcrumb-folder-icon" class="fa-solid fa-folder text-cyan-400"></i>
+                    <span id="breadcrumb-folder-name"></span>
+                  </span>
+                </div>
+                <div id="folder-actions-bar" class="hidden flex items-center gap-2">
+                  <button onclick="openRenameCurrentFolderModal()" title="Rename this folder" class="touch-target text-xs text-slate-300 hover:text-cyan-300 px-3 py-1.5 rounded-xl bg-slate-900/70 border border-slate-700/80 transition flex items-center gap-1.5">
+                    <i class="fa-regular fa-pen-to-square"></i>
+                    <span>Rename</span>
+                  </button>
+                  <button onclick="confirmDeleteCurrentFolder()" title="Delete folder (files move to Home)" class="touch-target text-xs text-rose-300 hover:bg-rose-500/15 px-3 py-1.5 rounded-xl bg-slate-900/70 border border-rose-500/30 transition flex items-center gap-1.5">
+                    <i class="fa-regular fa-trash-can"></i>
+                    <span>Delete</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Trash View Navigation Bar -->
+              <div id="trash-header-bar" class="hidden flex flex-wrap items-center justify-between gap-2 w-full">
+                <div class="flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+                  <span class="font-bold text-rose-300 text-xs">Trash Bin (Restore or permanently purge items)</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button onclick="handleEmptyTrash()" class="touch-target px-3 py-1.5 text-xs font-semibold bg-rose-500/15 text-rose-300 hover:bg-rose-500/25 border border-rose-500/35 rounded-xl transition flex items-center gap-1.5">
+                    <i class="fa-regular fa-trash-can"></i>
+                    <span>Empty Trash</span>
+                  </button>
+                  <button onclick="toggleTrashView(false)" class="touch-target px-3 py-1.5 text-xs font-semibold bg-slate-800 text-slate-200 hover:bg-slate-700 rounded-xl transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-arrow-left"></i>
+                    <span>Back to Files</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Folders Section (3D-style folders rendered at root) -->
+            <div id="folders-section" class="hidden mb-6">
+              <h4 class="text-xs font-bold text-cyan-300/80 uppercase tracking-wider mb-3 flex items-center gap-1.5">
+                <i class="fa-solid fa-folder text-cyan-400"></i> 3D Folders
+              </h4>
+              <div id="folders-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3">
+                <!-- Dynamically populated -->
+              </div>
+            </div>
+
+            <!-- Loading State -->
+            <div id="files-loading" class="py-12 text-center text-slate-400">
+              <i class="fa-solid fa-circle-notch fa-spin text-2xl text-cyan-400 mb-2"></i>
+              <p class="text-xs">Loading files from Valkey database...</p>
+            </div>
+
+            <!-- Empty State -->
+            <div id="files-empty" class="hidden py-14 text-center">
+              <div class="w-16 h-16 rounded-2xl bg-slate-900/80 border border-slate-800 text-cyan-400/70 flex items-center justify-center mx-auto mb-3">
+                <i class="fa-regular fa-folder-open text-3xl"></i>
+              </div>
+              <h4 class="text-sm font-bold text-slate-200">No backup files yet</h4>
+              <p class="text-xs text-slate-400 max-w-sm mx-auto mt-1">Upload your important documents, photos, or archives to keep them safely preserved in Valkey Cloud.</p>
+            </div>
+
+            <!-- Files Grid -->
+            <div id="files-grid" class="hidden grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4">
               <!-- Dynamically populated -->
             </div>
           </div>
 
-          <!-- Loading State -->
-          <div id="files-loading" class="py-12 text-center text-slate-400">
-            <i class="fa-solid fa-circle-notch fa-spin text-2xl text-indigo-500 mb-2"></i>
-            <p class="text-xs">Loading files from Valkey database...</p>
-          </div>
-
-          <!-- Empty State -->
-          <div id="files-empty" class="hidden py-16 text-center">
-            <div class="w-16 h-16 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
-              <i class="fa-regular fa-folder-open text-3xl"></i>
-            </div>
-            <h4 class="text-sm font-bold text-slate-700">No backup files yet</h4>
-            <p class="text-xs text-slate-400 max-w-sm mx-auto mt-1">Upload your important documents, photos, or archives to keep them safely preserved in Valkey Cloud.</p>
-          </div>
-
-          <!-- Files Grid / List -->
-          <div id="files-grid" class="hidden grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-            <!-- Dynamically populated -->
-          </div>
         </div>
 
-      </div>
+      </main>
+    </div>
 
-    </main>
-
-    <!-- Footer -->
-    <footer class="bg-white border-t border-slate-200 py-6 text-center text-xs text-slate-400">
-      <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
-        <p>© 2026 CloudVault. Database backend: <span class="font-mono text-slate-600">Aiven Valkey Redis Cloud</span>.</p>
-        <p>Real-time encrypted file backups.</p>
+    <!-- Footer (Laptop) -->
+    <footer class="hidden lg:block border-t border-slate-800/80 py-5 text-center text-xs text-slate-400">
+      <div class="max-w-[1600px] mx-auto px-6 flex items-center justify-between">
+        <p>© 2026 CloudVault 3D. Database backend: <span class="font-mono text-cyan-300">Aiven Valkey Redis Cloud</span>.</p>
+        <p>Encrypted Digital Vault in the Cloud</p>
       </div>
     </footer>
+
+    <!-- MOBILE FLOATING UPLOAD BUTTON (360px - 1023px) -->
+    <button id="mobile-fab-upload" type="button" onclick="triggerQuickUpload()" aria-label="Quick upload files" title="Upload files" class="lg:hidden fixed right-4 bottom-20 z-40 w-14 h-14 rounded-full bg-gradient-to-br from-cyan-400 to-blue-600 text-slate-950 shadow-[0_8px_28px_rgba(34,211,238,0.45)] vault-fab-glow flex items-center justify-center text-xl active:scale-95 transition">
+      <i class="fa-solid fa-cloud-arrow-up"></i>
+    </button>
+
+    <!-- MOBILE BOTTOM NAVIGATION BAR (Home, Upload, Starred, Trash, Account) -->
+    <nav id="mobile-bottom-nav" aria-label="Mobile navigation" class="lg:hidden fixed bottom-0 inset-x-0 z-40 vault-glass-strong border-x-0 border-b-0 border-t border-cyan-400/20 px-1 py-1.5">
+      <div class="grid grid-cols-5 gap-1 max-w-lg mx-auto">
+        <button type="button" data-nav="home" onclick="navToSection('home')" class="mobile-nav-btn min-h-[48px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold text-cyan-300 bg-cyan-500/15 transition">
+          <i class="fa-solid fa-house text-sm"></i>
+          <span>Home</span>
+        </button>
+        <button type="button" data-nav="upload" onclick="navToSection('upload')" class="mobile-nav-btn min-h-[48px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-slate-400 transition">
+          <i class="fa-solid fa-cloud-arrow-up text-sm"></i>
+          <span>Upload</span>
+        </button>
+        <button type="button" data-nav="starred" onclick="navToSection('starred')" class="mobile-nav-btn min-h-[48px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-slate-400 transition">
+          <i class="fa-solid fa-star text-sm"></i>
+          <span>Starred</span>
+        </button>
+        <button type="button" data-nav="trash" onclick="navToSection('trash')" class="mobile-nav-btn relative min-h-[48px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-slate-400 transition">
+          <i class="fa-regular fa-trash-can text-sm"></i>
+          <span>Trash</span>
+          <span id="mobile-trash-badge" class="hidden absolute top-1 right-3 text-[9px] px-1.5 rounded-full bg-rose-500 text-white font-bold">0</span>
+        </button>
+        <button type="button" data-nav="account" onclick="openProfileModal()" class="mobile-nav-btn min-h-[48px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-slate-400 transition">
+          <i class="fa-solid fa-user-gear text-sm"></i>
+          <span>Account</span>
+        </button>
+      </div>
+    </nav>
 
   </section>
 
   <!-- FLOATING BATCH ACTION BAR -->
-  <div id="batch-action-bar" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-40 bg-slate-900 text-white rounded-2xl shadow-2xl px-5 py-3 flex items-center gap-3 sm:gap-4 border border-slate-700/80 backdrop-blur-md fade-in max-w-xl w-[92%] sm:w-auto">
+  <div id="batch-action-bar" class="hidden fixed bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 z-40 vault-glass-strong text-white rounded-2xl shadow-2xl px-4 py-2.5 flex items-center gap-2.5 sm:gap-4 border border-cyan-400/35 fade-in max-w-xl w-[94%] sm:w-auto">
     <div class="flex items-center gap-2 border-r border-slate-700 pr-3 shrink-0">
-      <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+      <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
       <span id="batch-selected-count" class="text-xs font-bold text-white">0 files</span>
     </div>
 
     <div class="flex items-center gap-2 overflow-x-auto py-0.5">
-      <!-- Download ZIP -->
-      <button onclick="handleBatchDownloadZip()" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition flex items-center gap-1.5 shadow-sm whitespace-nowrap">
+      <button onclick="handleBatchDownloadZip()" class="touch-target px-3 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-slate-950 text-xs font-bold transition flex items-center gap-1.5 shadow-sm whitespace-nowrap">
         <i class="fa-solid fa-file-zipper"></i>
         <span>Download ZIP</span>
       </button>
 
-      <!-- Move to Folder -->
-      <button onclick="handleBatchOpenMoveModal()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition flex items-center gap-1.5 border border-slate-700 whitespace-nowrap">
+      <button onclick="handleBatchOpenMoveModal()" class="touch-target px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition flex items-center gap-1.5 border border-slate-700 whitespace-nowrap">
         <i class="fa-solid fa-folder-tree"></i>
         <span>Move</span>
       </button>
 
-      <!-- Move to Trash / Delete -->
-      <button onclick="handleBatchTrashFiles()" class="px-3 py-1.5 rounded-xl bg-rose-950/60 hover:bg-rose-900/80 text-rose-300 text-xs font-semibold transition flex items-center gap-1.5 border border-rose-800/50 whitespace-nowrap">
+      <button onclick="handleBatchTrashFiles()" class="touch-target px-3 py-2 rounded-xl bg-rose-950/70 hover:bg-rose-900/80 text-rose-300 text-xs font-semibold transition flex items-center gap-1.5 border border-rose-500/35 whitespace-nowrap">
         <i class="fa-regular fa-trash-can"></i>
         <span>Trash</span>
       </button>
 
-      <!-- Deselect All -->
-      <button onclick="clearSelectedFiles()" title="Clear selection" class="w-8 h-8 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 flex items-center justify-center transition shrink-0">
+      <button onclick="clearSelectedFiles()" title="Clear selection" aria-label="Clear selection" class="touch-target w-10 h-10 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 flex items-center justify-center transition shrink-0">
         <i class="fa-solid fa-xmark"></i>
       </button>
     </div>
   </div>
 
-  <!-- MODAL: User Profile / Details -->
-  <div id="modal-profile" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm fade-in">
-    <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl border border-slate-100 overflow-hidden">
-      <div class="px-6 py-4 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
-        <h3 class="font-bold text-slate-800 text-sm flex items-center gap-2">
-          <i class="fa-solid fa-user-gear text-indigo-600"></i>
+  <!-- MODAL: User Profile / Details (Bottom Sheet on Mobile) -->
+  <div id="modal-profile" class="hidden vault-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm fade-in" onclick="if(event.target===this) closeProfileModal();">
+    <div class="vault-modal-sheet vault-glass-strong w-full max-w-md rounded-2xl overflow-hidden flex flex-col">
+      <div class="vault-sheet-handle hidden justify-center pt-2.5 pb-1"><span class="w-10 h-1.5 rounded-full bg-slate-600"></span></div>
+      <div class="px-6 py-4 bg-slate-900/70 border-b border-slate-800 flex items-center justify-between">
+        <h3 class="font-bold text-white text-sm flex items-center gap-2">
+          <i class="fa-solid fa-user-gear text-cyan-400"></i>
           <span>Account & Contact Info</span>
         </h3>
-        <button onclick="closeProfileModal()" class="text-slate-400 hover:text-slate-600 text-sm">
+        <button onclick="closeProfileModal()" aria-label="Close profile modal" class="touch-target w-9 h-9 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 flex items-center justify-center text-sm transition">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
 
-      <form id="form-update-profile" onsubmit="event.preventDefault(); handleUpdateProfile();" class="p-6 space-y-4">
+      <form id="form-update-profile" onsubmit="event.preventDefault(); handleUpdateProfile();" class="p-6 space-y-4 overflow-y-auto">
         <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Display Name</label>
-          <input id="profile-input-name" type="text" class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white" />
+          <label for="profile-input-name" class="block text-xs font-semibold text-slate-300 mb-1.5">Display Name</label>
+          <input id="profile-input-name" type="text" class="vault-input w-full min-h-[44px] px-3.5 py-2 text-xs rounded-xl" />
         </div>
 
         <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Email Address</label>
-          <input id="profile-input-email" type="email" class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white" />
+          <label for="profile-input-email" class="block text-xs font-semibold text-slate-300 mb-1.5">Email Address</label>
+          <input id="profile-input-email" type="email" class="vault-input w-full min-h-[44px] px-3.5 py-2 text-xs rounded-xl" />
         </div>
 
         <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Mobile Phone Number</label>
-          <input id="profile-input-mobile" type="tel" class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white" />
+          <label for="profile-input-mobile" class="block text-xs font-semibold text-slate-300 mb-1.5">Mobile Phone Number</label>
+          <input id="profile-input-mobile" type="tel" class="vault-input w-full min-h-[44px] px-3.5 py-2 text-xs rounded-xl" />
         </div>
 
-        <div class="p-3 bg-indigo-50/60 rounded-xl text-xs text-indigo-800 flex items-start gap-2">
-          <i class="fa-solid fa-circle-info text-indigo-600 mt-0.5"></i>
+        <div class="p-3 bg-cyan-500/10 border border-cyan-400/25 rounded-xl text-xs text-cyan-200 flex items-start gap-2">
+          <i class="fa-solid fa-circle-info text-cyan-400 mt-0.5"></i>
           <span>You can use either your verified Email or Mobile Number to log in.</span>
         </div>
 
-        <div class="pt-2 flex justify-end gap-2">
-          <button type="button" onclick="closeProfileModal()" class="px-4 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-lg transition">Cancel</button>
-          <button type="submit" class="px-4 py-2 text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg shadow-sm transition">Save Changes</button>
+        <div class="pt-2 flex flex-wrap justify-between items-center gap-2">
+          <button type="button" onclick="handleLogout()" class="lg:hidden touch-target px-4 py-2 text-xs font-semibold text-rose-300 bg-rose-500/15 border border-rose-500/30 rounded-xl">Sign Out</button>
+          <div class="flex gap-2 ml-auto">
+            <button type="button" onclick="closeProfileModal()" class="touch-target px-4 py-2 text-xs font-medium text-slate-300 hover:bg-slate-800 rounded-xl transition">Cancel</button>
+            <button type="submit" class="touch-target px-4 py-2 text-xs font-bold bg-gradient-to-r from-cyan-500 to-blue-600 text-slate-950 rounded-xl shadow-sm transition">Save Changes</button>
+          </div>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- MODAL: File Preview -->
-  <div id="modal-preview" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm fade-in">
-    <div class="bg-white w-full max-w-4xl max-h-[90vh] rounded-2xl shadow-2xl border border-slate-100 flex flex-col overflow-hidden">
-      <!-- Modal Header -->
-      <div class="px-6 py-4 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
-        <div class="flex items-center gap-2.5 overflow-hidden">
-          <div id="preview-icon" class="text-indigo-600 text-base"></div>
-          <span id="preview-filename" class="font-bold text-slate-800 text-sm truncate max-w-md">filename.ext</span>
-          <span id="preview-filesize" class="text-xs text-slate-400 font-normal"></span>
+  <!-- MODAL: File Preview (Bottom Sheet on Mobile) -->
+  <div id="modal-preview" class="hidden vault-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm fade-in" onclick="if(event.target===this) closePreviewModal();">
+    <div class="vault-modal-sheet vault-glass-strong w-full max-w-4xl max-h-[90vh] rounded-2xl flex flex-col overflow-hidden">
+      <div class="vault-sheet-handle hidden justify-center pt-2.5 pb-1"><span class="w-10 h-1.5 rounded-full bg-slate-600"></span></div>
+      <div class="px-4 sm:px-6 py-3.5 bg-slate-900/70 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 overflow-hidden min-w-0">
+          <div id="preview-icon" class="text-cyan-400 text-base shrink-0"></div>
+          <span id="preview-filename" class="font-bold text-white text-sm truncate max-w-[200px] sm:max-w-md">filename.ext</span>
+          <span id="preview-filesize" class="text-xs text-slate-400 font-normal shrink-0"></span>
         </div>
         <div class="flex items-center gap-2">
-          <button id="preview-share-btn" onclick="openShareFromPreview()" class="px-3 py-1.5 text-xs font-semibold bg-indigo-50 text-indigo-600 hover:bg-indigo-100 rounded-lg transition flex items-center gap-1.5">
+          <button id="preview-share-btn" onclick="openShareFromPreview()" class="touch-target px-3 py-2 text-xs font-semibold bg-cyan-500/15 text-cyan-200 border border-cyan-400/30 hover:bg-cyan-500/25 rounded-xl transition flex items-center gap-1.5">
             <i class="fa-solid fa-share-nodes"></i>
             <span>Share</span>
           </button>
-          <a id="preview-download-btn" href="#" download class="px-3 py-1.5 text-xs font-semibold bg-indigo-50 text-indigo-600 hover:bg-indigo-100 rounded-lg transition flex items-center gap-1.5">
+          <a id="preview-download-btn" href="#" download class="touch-target px-3 py-2 text-xs font-semibold bg-emerald-500/15 text-emerald-200 border border-emerald-400/30 hover:bg-emerald-500/25 rounded-xl transition flex items-center gap-1.5">
             <i class="fa-solid fa-download"></i>
             <span>Download</span>
           </a>
-          <button onclick="closePreviewModal()" class="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 flex items-center justify-center text-sm transition">
+          <button onclick="closePreviewModal()" aria-label="Close preview modal" class="touch-target w-9 h-9 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 flex items-center justify-center text-sm transition">
             <i class="fa-solid fa-xmark"></i>
           </button>
         </div>
       </div>
 
-      <!-- Preview Body -->
-      <div id="preview-content-area" class="flex-1 p-6 overflow-auto bg-slate-900/5 flex items-center justify-center min-h-[300px]">
-        <!-- Image, text or fallback preview inserted dynamically -->
+      <div id="preview-content-area" class="flex-1 p-4 sm:p-6 overflow-auto bg-slate-950/60 flex items-center justify-center min-h-[280px]">
       </div>
     </div>
   </div>
 
-  <!-- MODAL: Share File -->
-  <div id="modal-share" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm fade-in">
-    <div class="bg-white w-full max-w-lg rounded-2xl border border-slate-100 shadow-2xl flex flex-col overflow-hidden max-h-[90vh]">
-      <!-- Modal Header -->
-      <div class="px-6 py-4 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
-        <div class="flex items-center gap-2.5">
-          <div class="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-600 flex items-center justify-center text-sm">
+  <!-- MODAL: Share File (Bottom Sheet on Mobile) -->
+  <div id="modal-share" class="hidden vault-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm fade-in" onclick="if(event.target===this) closeShareModal();">
+    <div class="vault-modal-sheet vault-glass-strong w-full max-w-lg rounded-2xl flex flex-col overflow-hidden max-h-[90vh]">
+      <div class="vault-sheet-handle hidden justify-center pt-2.5 pb-1"><span class="w-10 h-1.5 rounded-full bg-slate-600"></span></div>
+      <div class="px-6 py-4 bg-slate-900/70 border-b border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-8 h-8 rounded-lg bg-cyan-500/20 border border-cyan-400/30 text-cyan-300 flex items-center justify-center text-sm shrink-0">
             <i class="fa-solid fa-share-nodes"></i>
           </div>
           <div class="overflow-hidden">
-            <h3 class="font-bold text-slate-800 text-sm">Share File</h3>
+            <h3 class="font-bold text-white text-sm">Share File</h3>
             <p id="share-modal-filename" class="text-xs text-slate-400 truncate max-w-xs font-mono">filename.ext</p>
           </div>
         </div>
-        <button onclick="closeShareModal()" class="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 flex items-center justify-center text-sm transition">
+        <button onclick="closeShareModal()" aria-label="Close share modal" class="touch-target w-9 h-9 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 flex items-center justify-center text-sm transition">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
 
-      <!-- Modal Body -->
       <div class="p-6 overflow-y-auto space-y-5">
-        
-        <!-- Options Form -->
         <div class="space-y-4">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <!-- Expiration -->
             <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1.5">
-                <i class="fa-regular fa-clock text-indigo-500 mr-1"></i> Link Expiry
+              <label for="share-expiry-select" class="block text-xs font-semibold text-slate-300 mb-1.5">
+                <i class="fa-regular fa-clock text-cyan-400 mr-1"></i> Link Expiry
               </label>
-              <select id="share-expiry-select" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <select id="share-expiry-select" class="vault-select w-full min-h-[44px] px-3 py-2 rounded-xl text-xs font-medium">
                 <option value="3600">1 Hour</option>
                 <option value="86400" selected>24 Hours (1 Day)</option>
                 <option value="259200">3 Days</option>
@@ -709,12 +868,11 @@
               </select>
             </div>
 
-            <!-- Max Downloads -->
             <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1.5">
-                <i class="fa-solid fa-fire-flame-curved text-amber-500 mr-1"></i> Download Limit
+              <label for="share-downloads-select" class="block text-xs font-semibold text-slate-300 mb-1.5">
+                <i class="fa-solid fa-fire-flame-curved text-amber-400 mr-1"></i> Download Limit
               </label>
-              <select id="share-downloads-select" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <select id="share-downloads-select" class="vault-select w-full min-h-[44px] px-3 py-2 rounded-xl text-xs font-medium">
                 <option value="0" selected>Unlimited</option>
                 <option value="1">1 Download (Burn after read)</option>
                 <option value="5">5 Downloads</option>
@@ -723,172 +881,170 @@
             </div>
           </div>
 
-          <!-- Password Protection Toggle -->
-          <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2.5">
+          <div class="p-3 bg-slate-950/60 border border-slate-800 rounded-xl space-y-2.5">
             <div class="flex items-center justify-between">
-              <label for="share-password-toggle" class="flex items-center gap-2 cursor-pointer text-xs font-semibold text-slate-700">
-                <input type="checkbox" id="share-password-toggle" onchange="toggleSharePasswordInput()" class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 border-slate-300">
-                <span><i class="fa-solid fa-lock text-slate-400 mr-1"></i> Protect with Password</span>
+              <label for="share-password-toggle" class="touch-target flex items-center gap-2 cursor-pointer text-xs font-semibold text-slate-200">
+                <input type="checkbox" id="share-password-toggle" onchange="toggleSharePasswordInput()" class="w-4 h-4 rounded accent-cyan-400">
+                <span><i class="fa-solid fa-lock text-cyan-400 mr-1"></i> Protect with Password</span>
               </label>
               <span class="text-[10px] text-slate-400">Optional</span>
             </div>
             <div id="share-password-input-group" class="hidden pt-1">
-              <input type="password" id="share-password-input" placeholder="Set a password for recipients" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <input type="password" id="share-password-input" placeholder="Set a password for recipients" class="vault-input w-full min-h-[44px] px-3 py-2 rounded-lg text-xs">
             </div>
           </div>
 
-          <!-- Generate Button -->
-          <button id="btn-create-share" onclick="handleCreateShareLink()" class="w-full py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl text-xs shadow-md shadow-indigo-500/20 transition flex items-center justify-center gap-2">
+          <button id="btn-create-share" onclick="handleCreateShareLink()" class="touch-target w-full py-2.5 px-4 bg-gradient-to-r from-cyan-500 to-blue-600 text-slate-950 font-bold rounded-xl text-xs shadow-md shadow-cyan-500/20 transition flex items-center justify-center gap-2">
             <i class="fa-solid fa-link"></i>
             <span>Create Secure Link</span>
           </button>
         </div>
 
-        <!-- Newly Generated Link Display -->
-        <div id="share-result-container" class="hidden p-3.5 bg-emerald-50 border border-emerald-200 rounded-xl space-y-2 fade-in">
+        <div id="share-result-container" class="hidden p-3.5 bg-emerald-500/10 border border-emerald-400/30 rounded-xl space-y-2 fade-in">
           <div class="flex items-center justify-between">
-            <span class="text-[11px] font-bold text-emerald-700 uppercase tracking-wider flex items-center gap-1.5">
+            <span class="text-[11px] font-bold text-emerald-300 uppercase tracking-wider flex items-center gap-1.5">
               <i class="fa-solid fa-circle-check"></i> Link Ready!
             </span>
-            <span id="share-result-badges" class="text-[10px] text-emerald-600 font-medium"></span>
+            <span id="share-result-badges" class="text-[10px] text-emerald-200 font-medium"></span>
           </div>
           <div class="flex items-center gap-1.5">
-            <input type="text" id="share-result-url" readonly class="flex-1 px-3 py-2 bg-white border border-emerald-300 rounded-lg text-xs font-mono text-slate-700 select-all focus:outline-none">
-            <button onclick="copyGeneratedShareLink()" id="btn-copy-share" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg transition flex items-center gap-1 shadow-sm whitespace-nowrap">
+            <input type="text" id="share-result-url" readonly class="vault-input flex-1 min-h-[44px] px-3 py-2 rounded-lg text-xs font-mono select-all">
+            <button onclick="copyGeneratedShareLink()" id="btn-copy-share" class="touch-target px-3.5 py-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold rounded-lg transition flex items-center gap-1 shadow-sm whitespace-nowrap">
               <i class="fa-regular fa-copy"></i>
               <span id="copy-btn-text">Copy</span>
             </button>
           </div>
         </div>
 
-        <!-- Active Shares for this file -->
-        <div class="pt-2 border-t border-slate-100">
+        <div class="pt-2 border-t border-slate-800">
           <div class="flex items-center justify-between mb-2.5">
-            <h4 class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-              <i class="fa-solid fa-list-check text-slate-400"></i> Active Links for this file
+            <h4 class="text-xs font-bold text-slate-200 flex items-center gap-1.5">
+              <i class="fa-solid fa-list-check text-cyan-400"></i> Active Links for this file
             </h4>
-            <span id="active-shares-count" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">0</span>
+            <span id="active-shares-count" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-cyan-300">0</span>
           </div>
           <div id="active-shares-list" class="space-y-2 max-h-48 overflow-y-auto pr-1">
             <div class="text-center py-4 text-slate-400 text-xs">No active links yet</div>
           </div>
         </div>
-
       </div>
     </div>
   </div>
 
-  <!-- MODAL: Create Folder -->
-  <div id="modal-folder-create" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm fade-in">
-    <div class="bg-white w-full max-w-md rounded-2xl border border-slate-100 shadow-2xl overflow-hidden">
-      <div class="px-6 py-4 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
-        <h3 class="font-bold text-slate-800 text-sm flex items-center gap-2">
-          <i class="fa-solid fa-folder-plus text-indigo-600"></i>
+  <!-- MODAL: Create Folder (Bottom Sheet on Mobile) -->
+  <div id="modal-folder-create" class="hidden vault-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm fade-in" onclick="if(event.target===this) closeCreateFolderModal();">
+    <div class="vault-modal-sheet vault-glass-strong w-full max-w-md rounded-2xl overflow-hidden flex flex-col">
+      <div class="vault-sheet-handle hidden justify-center pt-2.5 pb-1"><span class="w-10 h-1.5 rounded-full bg-slate-600"></span></div>
+      <div class="px-6 py-4 bg-slate-900/70 border-b border-slate-800 flex items-center justify-between">
+        <h3 class="font-bold text-white text-sm flex items-center gap-2">
+          <i class="fa-solid fa-folder-plus text-cyan-400"></i>
           <span>Create New Folder</span>
         </h3>
-        <button onclick="closeCreateFolderModal()" class="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 flex items-center justify-center text-sm transition">
+        <button onclick="closeCreateFolderModal()" aria-label="Close create folder modal" class="touch-target w-9 h-9 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 flex items-center justify-center text-sm transition">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
 
       <form onsubmit="event.preventDefault(); handleCreateFolder();" class="p-6 space-y-4">
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Folder Name</label>
-          <input type="text" id="input-folder-name" placeholder="e.g. Invoices, Photos, Work..." required maxlength="50" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition" />
+          <label for="input-folder-name" class="block text-xs font-semibold text-slate-300 mb-1.5">Folder Name</label>
+          <input type="text" id="input-folder-name" placeholder="e.g. Invoices, Photos, Work..." required maxlength="50" class="vault-input w-full min-h-[44px] px-3.5 py-2.5 rounded-xl text-xs font-medium" />
         </div>
 
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-2">Folder Color</label>
-          <div class="flex items-center gap-3">
-            <label class="cursor-pointer">
+          <label class="block text-xs font-semibold text-slate-300 mb-2">Folder Color</label>
+          <div class="flex flex-wrap items-center gap-3">
+            <label class="cursor-pointer touch-target flex items-center justify-center">
               <input type="radio" name="folder-color" value="indigo" checked class="hidden peer" />
-              <div class="w-7 h-7 rounded-full bg-indigo-500 peer-checked:ring-4 peer-checked:ring-indigo-200 transition"></div>
+              <div class="w-8 h-8 rounded-full bg-indigo-500 peer-checked:ring-4 peer-checked:ring-indigo-300/60 transition"></div>
             </label>
-            <label class="cursor-pointer">
+            <label class="cursor-pointer touch-target flex items-center justify-center">
               <input type="radio" name="folder-color" value="emerald" class="hidden peer" />
-              <div class="w-7 h-7 rounded-full bg-emerald-500 peer-checked:ring-4 peer-checked:ring-emerald-200 transition"></div>
+              <div class="w-8 h-8 rounded-full bg-emerald-500 peer-checked:ring-4 peer-checked:ring-emerald-300/60 transition"></div>
             </label>
-            <label class="cursor-pointer">
+            <label class="cursor-pointer touch-target flex items-center justify-center">
               <input type="radio" name="folder-color" value="amber" class="hidden peer" />
-              <div class="w-7 h-7 rounded-full bg-amber-500 peer-checked:ring-4 peer-checked:ring-amber-200 transition"></div>
+              <div class="w-8 h-8 rounded-full bg-amber-500 peer-checked:ring-4 peer-checked:ring-amber-300/60 transition"></div>
             </label>
-            <label class="cursor-pointer">
+            <label class="cursor-pointer touch-target flex items-center justify-center">
               <input type="radio" name="folder-color" value="rose" class="hidden peer" />
-              <div class="w-7 h-7 rounded-full bg-rose-500 peer-checked:ring-4 peer-checked:ring-rose-200 transition"></div>
+              <div class="w-8 h-8 rounded-full bg-rose-500 peer-checked:ring-4 peer-checked:ring-rose-300/60 transition"></div>
             </label>
-            <label class="cursor-pointer">
+            <label class="cursor-pointer touch-target flex items-center justify-center">
               <input type="radio" name="folder-color" value="purple" class="hidden peer" />
-              <div class="w-7 h-7 rounded-full bg-purple-500 peer-checked:ring-4 peer-checked:ring-purple-200 transition"></div>
+              <div class="w-8 h-8 rounded-full bg-purple-500 peer-checked:ring-4 peer-checked:ring-purple-300/60 transition"></div>
             </label>
-            <label class="cursor-pointer">
+            <label class="cursor-pointer touch-target flex items-center justify-center">
               <input type="radio" name="folder-color" value="blue" class="hidden peer" />
-              <div class="w-7 h-7 rounded-full bg-blue-500 peer-checked:ring-4 peer-checked:ring-blue-200 transition"></div>
+              <div class="w-8 h-8 rounded-full bg-blue-500 peer-checked:ring-4 peer-checked:ring-blue-300/60 transition"></div>
             </label>
           </div>
         </div>
 
         <div class="pt-2 flex justify-end gap-2">
-          <button type="button" onclick="closeCreateFolderModal()" class="px-4 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-lg transition">Cancel</button>
-          <button type="submit" id="btn-save-folder" class="px-4 py-2 text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg shadow-sm transition">Create Folder</button>
+          <button type="button" onclick="closeCreateFolderModal()" class="touch-target px-4 py-2 text-xs font-medium text-slate-300 hover:bg-slate-800 rounded-xl transition">Cancel</button>
+          <button type="submit" id="btn-save-folder" class="touch-target px-4 py-2 text-xs font-bold bg-gradient-to-r from-cyan-500 to-blue-600 text-slate-950 rounded-xl shadow-sm transition">Create Folder</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- MODAL: Rename Folder -->
-  <div id="modal-folder-rename" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm fade-in">
-    <div class="bg-white w-full max-w-md rounded-2xl border border-slate-100 shadow-2xl overflow-hidden">
-      <div class="px-6 py-4 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
-        <h3 class="font-bold text-slate-800 text-sm flex items-center gap-2">
-          <i class="fa-regular fa-pen-to-square text-indigo-600"></i>
+  <!-- MODAL: Rename Folder (Bottom Sheet on Mobile) -->
+  <div id="modal-folder-rename" class="hidden vault-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm fade-in" onclick="if(event.target===this) closeRenameFolderModal();">
+    <div class="vault-modal-sheet vault-glass-strong w-full max-w-md rounded-2xl overflow-hidden flex flex-col">
+      <div class="vault-sheet-handle hidden justify-center pt-2.5 pb-1"><span class="w-10 h-1.5 rounded-full bg-slate-600"></span></div>
+      <div class="px-6 py-4 bg-slate-900/70 border-b border-slate-800 flex items-center justify-between">
+        <h3 class="font-bold text-white text-sm flex items-center gap-2">
+          <i class="fa-regular fa-pen-to-square text-cyan-400"></i>
           <span>Rename Folder</span>
         </h3>
-        <button onclick="closeRenameFolderModal()" class="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 flex items-center justify-center text-sm transition">
+        <button onclick="closeRenameFolderModal()" aria-label="Close rename folder modal" class="touch-target w-9 h-9 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 flex items-center justify-center text-sm transition">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
 
       <form onsubmit="event.preventDefault(); handleRenameFolder();" class="p-6 space-y-4">
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1.5">New Folder Name</label>
-          <input type="text" id="input-rename-folder-name" required maxlength="50" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition" />
+          <label for="input-rename-folder-name" class="block text-xs font-semibold text-slate-300 mb-1.5">New Folder Name</label>
+          <input type="text" id="input-rename-folder-name" required maxlength="50" class="vault-input w-full min-h-[44px] px-3.5 py-2.5 rounded-xl text-xs font-medium" />
         </div>
 
         <div class="pt-2 flex justify-end gap-2">
-          <button type="button" onclick="closeRenameFolderModal()" class="px-4 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-lg transition">Cancel</button>
-          <button type="submit" class="px-4 py-2 text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg shadow-sm transition">Save Name</button>
+          <button type="button" onclick="closeRenameFolderModal()" class="touch-target px-4 py-2 text-xs font-medium text-slate-300 hover:bg-slate-800 rounded-xl transition">Cancel</button>
+          <button type="submit" class="touch-target px-4 py-2 text-xs font-bold bg-gradient-to-r from-cyan-500 to-blue-600 text-slate-950 rounded-xl shadow-sm transition">Save Name</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- MODAL: Move File -->
-  <div id="modal-file-move" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm fade-in">
-    <div class="bg-white w-full max-w-md rounded-2xl border border-slate-100 shadow-2xl overflow-hidden flex flex-col max-h-[80vh]">
-      <div class="px-6 py-4 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
-        <div>
-          <h3 class="font-bold text-slate-800 text-sm flex items-center gap-2">
-            <i class="fa-solid fa-arrow-right-to-bracket text-indigo-600"></i>
+  <!-- MODAL: Move File (Bottom Sheet on Mobile) -->
+  <div id="modal-file-move" class="hidden vault-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm fade-in" onclick="if(event.target===this) closeMoveModal();">
+    <div class="vault-modal-sheet vault-glass-strong w-full max-w-md rounded-2xl overflow-hidden flex flex-col max-h-[80vh]">
+      <div class="vault-sheet-handle hidden justify-center pt-2.5 pb-1"><span class="w-10 h-1.5 rounded-full bg-slate-600"></span></div>
+      <div class="px-6 py-4 bg-slate-900/70 border-b border-slate-800 flex items-center justify-between">
+        <div class="min-w-0">
+          <h3 class="font-bold text-white text-sm flex items-center gap-2">
+            <i class="fa-solid fa-arrow-right-to-bracket text-cyan-400"></i>
             <span>Move File</span>
           </h3>
           <p id="move-file-name" class="text-xs text-slate-400 truncate max-w-xs mt-0.5 font-mono">filename.ext</p>
         </div>
-        <button onclick="closeMoveModal()" class="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 flex items-center justify-center text-sm transition">
+        <button onclick="closeMoveModal()" aria-label="Close move file modal" class="touch-target w-9 h-9 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 flex items-center justify-center text-sm transition">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
 
       <div class="p-4 flex-1 overflow-y-auto space-y-2" id="move-folder-options">
-        <!-- Dynamically rendered list of destination folders -->
       </div>
 
-      <div class="px-6 py-3 bg-slate-50 border-t border-slate-100 flex justify-end">
-        <button onclick="closeMoveModal()" class="px-4 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-lg transition">Cancel</button>
+      <div class="px-6 py-3 bg-slate-900/70 border-t border-slate-800 flex justify-end">
+        <button onclick="closeMoveModal()" class="touch-target px-4 py-2 text-xs font-medium text-slate-300 hover:bg-slate-800 rounded-xl transition">Cancel</button>
       </div>
     </div>
   </div>
 
   <!-- Application Scripts -->
+  <script src="/js/vault3d.js"></script>
   <script src="/js/auth.js"></script>
   <script src="/js/dashboard.js"></script>
 </body>

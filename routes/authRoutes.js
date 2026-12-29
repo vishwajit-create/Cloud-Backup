@@ -73,7 +73,7 @@ router.post('/request-otp', async (req, res) => {
     res.json(result);
   } catch (err) {
     console.error('Request OTP error:', err);
-    res.status(400).json({ success: false, message: err.message || 'Failed to generate OTP' });
+    res.status(err.statusCode || 400).json({ success: false, message: err.message || 'Failed to generate OTP' });
   }
 });
 

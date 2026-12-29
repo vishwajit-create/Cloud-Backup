@@ -12,29 +12,29 @@ function showToast(message, type = 'info') {
   if (!container) return;
 
   const toast = document.createElement('div');
-  toast.className = 'pointer-events-auto p-4 rounded-xl shadow-lg border text-xs sm:text-sm font-medium flex items-center justify-between gap-3 transform transition-all duration-300 fade-in';
+  toast.className = 'pointer-events-auto p-3.5 sm:p-4 rounded-xl shadow-2xl border text-xs sm:text-sm font-medium flex items-center justify-between gap-3 transform transition-all duration-300 fade-in backdrop-blur-md';
 
   let icon = 'fa-solid fa-circle-info';
-  let colors = 'bg-slate-900 text-white border-slate-800';
+  let colors = 'bg-slate-900/95 text-cyan-100 border-cyan-400/35';
 
   if (type === 'success') {
-    colors = 'bg-emerald-600 text-white border-emerald-500';
-    icon = 'fa-solid fa-circle-check';
+    colors = 'bg-emerald-950/95 text-emerald-100 border-emerald-400/45';
+    icon = 'fa-solid fa-circle-check text-emerald-400';
   } else if (type === 'error') {
-    colors = 'bg-rose-600 text-white border-rose-500';
-    icon = 'fa-solid fa-circle-exclamation';
+    colors = 'bg-rose-950/95 text-rose-100 border-rose-400/45';
+    icon = 'fa-solid fa-circle-exclamation text-rose-400';
   } else if (type === 'warning') {
-    colors = 'bg-amber-500 text-white border-amber-400';
-    icon = 'fa-solid fa-triangle-exclamation';
+    colors = 'bg-amber-950/95 text-amber-100 border-amber-400/45';
+    icon = 'fa-solid fa-triangle-exclamation text-amber-400';
   }
 
   toast.className += ` ${colors}`;
   toast.innerHTML = `
-    <div class="flex items-center gap-2.5">
-      <i class="${icon} text-base"></i>
-      <span>${message}</span>
+    <div class="flex items-center gap-2.5 min-w-0">
+      <i class="${icon} text-base shrink-0"></i>
+      <span class="break-words">${message}</span>
     </div>
-    <button onclick="this.parentElement.remove()" class="text-white/80 hover:text-white text-xs">
+    <button onclick="this.parentElement.remove()" aria-label="Dismiss notification" class="min-w-[36px] min-h-[36px] flex items-center justify-center text-white/70 hover:text-white text-xs shrink-0">
       <i class="fa-solid fa-xmark"></i>
     </button>
   `;
@@ -57,14 +57,14 @@ function setAuthMode(mode) {
   const cardSubtitle = document.getElementById('auth-card-subtitle');
 
   if (mode === 'signup') {
-    btnSignup.className = 'flex-1 py-3 text-xs sm:text-sm font-bold border-b-2 border-indigo-600 text-indigo-600 transition-all flex items-center justify-center gap-1.5';
-    btnSignin.className = 'flex-1 py-3 text-xs sm:text-sm font-bold border-b-2 border-transparent text-slate-400 hover:text-slate-700 transition-all flex items-center justify-center gap-1.5';
+    btnSignup.className = 'touch-target flex-1 py-3 text-xs sm:text-sm font-bold border-b-2 border-cyan-400 text-cyan-300 transition-all flex items-center justify-center gap-1.5';
+    btnSignin.className = 'touch-target flex-1 py-3 text-xs sm:text-sm font-bold border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition-all flex items-center justify-center gap-1.5';
     containerSignup.classList.remove('hidden');
     containerLogin.classList.add('hidden');
     if (cardSubtitle) cardSubtitle.innerText = 'Create your account to backup files';
   } else {
-    btnSignin.className = 'flex-1 py-3 text-xs sm:text-sm font-bold border-b-2 border-indigo-600 text-indigo-600 transition-all flex items-center justify-center gap-1.5';
-    btnSignup.className = 'flex-1 py-3 text-xs sm:text-sm font-bold border-b-2 border-transparent text-slate-400 hover:text-slate-700 transition-all flex items-center justify-center gap-1.5';
+    btnSignin.className = 'touch-target flex-1 py-3 text-xs sm:text-sm font-bold border-b-2 border-cyan-400 text-cyan-300 transition-all flex items-center justify-center gap-1.5';
+    btnSignup.className = 'touch-target flex-1 py-3 text-xs sm:text-sm font-bold border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition-all flex items-center justify-center gap-1.5';
     containerLogin.classList.remove('hidden');
     containerSignup.classList.add('hidden');
     if (cardSubtitle) cardSubtitle.innerText = 'Sign in to access your file backup vault';
@@ -81,16 +81,16 @@ document.addEventListener('DOMContentLoaded', () => {
   if (tabEmail && tabMobile) {
     tabEmail.addEventListener('click', () => {
       currentAuthType = 'email';
-      tabEmail.className = 'flex-1 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-white text-indigo-600 shadow-sm transition-all flex items-center justify-center gap-2';
-      tabMobile.className = 'flex-1 py-2 text-xs sm:text-sm font-semibold rounded-lg text-slate-500 hover:text-slate-800 transition-all flex items-center justify-center gap-2';
+      tabEmail.className = 'touch-target flex-1 py-2.5 text-xs sm:text-sm font-semibold rounded-lg bg-cyan-500/20 text-cyan-200 border border-cyan-400/35 shadow-sm transition-all flex items-center justify-center gap-2';
+      tabMobile.className = 'touch-target flex-1 py-2.5 text-xs sm:text-sm font-semibold rounded-lg text-slate-400 hover:text-slate-200 border border-transparent transition-all flex items-center justify-center gap-2';
       fieldEmail.classList.remove('hidden');
       fieldMobile.classList.add('hidden');
     });
 
     tabMobile.addEventListener('click', () => {
       currentAuthType = 'mobile';
-      tabMobile.className = 'flex-1 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-white text-indigo-600 shadow-sm transition-all flex items-center justify-center gap-2';
-      tabEmail.className = 'flex-1 py-2 text-xs sm:text-sm font-semibold rounded-lg text-slate-500 hover:text-slate-800 transition-all flex items-center justify-center gap-2';
+      tabMobile.className = 'touch-target flex-1 py-2.5 text-xs sm:text-sm font-semibold rounded-lg bg-cyan-500/20 text-cyan-200 border border-cyan-400/35 shadow-sm transition-all flex items-center justify-center gap-2';
+      tabEmail.className = 'touch-target flex-1 py-2.5 text-xs sm:text-sm font-semibold rounded-lg text-slate-400 hover:text-slate-200 border border-transparent transition-all flex items-center justify-center gap-2';
       fieldMobile.classList.remove('hidden');
       fieldEmail.classList.add('hidden');
     });
@@ -165,7 +165,6 @@ async function handleRequestOtp() {
     const data = await res.json();
 
     if (!res.ok || !data.success) {
-      // If user is already registered or not found, show actionable toast
       throw new Error(data.message || 'Failed to request verification code');
     }
 
@@ -200,7 +199,6 @@ async function handleRequestOtp() {
 
   } catch (err) {
     showToast(err.message, 'error');
-    // If error indicates account already exists, encourage switching to Sign In
     if (err.message.includes('already exists') && currentAuthMode === 'signup') {
       setTimeout(() => setAuthMode('login'), 1500);
     } else if (err.message.includes('sign up first') && currentAuthMode === 'login') {
@@ -228,12 +226,12 @@ function startResendTimer() {
     if (resendCountdown <= 0) {
       clearInterval(resendTimer);
       resendBtn.innerText = 'Resend Code';
-      resendBtn.classList.remove('text-slate-400', 'cursor-not-allowed');
-      resendBtn.classList.add('text-indigo-600', 'hover:text-indigo-800');
+      resendBtn.classList.remove('text-slate-500', 'cursor-not-allowed');
+      resendBtn.classList.add('text-cyan-300', 'hover:text-cyan-200');
     } else {
       resendBtn.innerText = `Resend in ${resendCountdown}s`;
-      resendBtn.classList.add('text-slate-400', 'cursor-not-allowed');
-      resendBtn.classList.remove('text-indigo-600', 'hover:text-indigo-800');
+      resendBtn.classList.add('text-slate-500', 'cursor-not-allowed');
+      resendBtn.classList.remove('text-cyan-300', 'hover:text-cyan-200');
     }
   }, 1000);
 }
@@ -256,7 +254,7 @@ async function handleVerifyOtp() {
 
   const btn = document.getElementById('btn-verify-otp');
   btn.disabled = true;
-  btn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin text-sm"></i> <span>Verifying...</span>`;
+  btn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin text-sm"></i> <span>Unlocking Vault...</span>`;
 
   try {
     const res = await fetch('/api/auth/verify-otp', {
@@ -276,7 +274,13 @@ async function handleVerifyOtp() {
       throw new Error(data.message || 'Verification failed');
     }
 
-    showToast(data.isNewUser ? 'Account registered successfully! Welcome.' : 'Welcome back to your vault!', 'success');
+    showToast(data.isNewUser ? 'Account registered! Opening vault...' : 'OTP verified! Opening vault...', 'success');
+
+    // Animate 3D vault door opening before transitioning into the dashboard
+    if (window.Vault3D && typeof window.Vault3D.openVaultDoor === 'function') {
+      await window.Vault3D.openVaultDoor();
+    }
+
     currentUser = data.user;
     updateUserInterface(currentUser);
 
@@ -300,7 +304,7 @@ async function checkAuthSession() {
       }
     }
   } catch (e) {
-    console.log('No active session');
+    // No active session
   }
 }
 
@@ -309,13 +313,20 @@ function updateUserInterface(user) {
   if (!user) {
     document.getElementById('auth-section').classList.remove('hidden');
     document.getElementById('dashboard-section').classList.add('hidden');
+    if (window.Vault3D) {
+      window.Vault3D.resetVaultDoor();
+      window.Vault3D.setMode('auth');
+    }
     return;
   }
 
   document.getElementById('auth-section').classList.add('hidden');
   document.getElementById('dashboard-section').classList.remove('hidden');
 
-  // Display contact info
+  if (window.Vault3D) {
+    window.Vault3D.setMode('dashboard');
+  }
+
   const primaryText = user.name || user.email || user.mobile || 'User';
   const secondaryText = user.mobile ? `Phone: ${user.mobile}` : (user.email ? `Email: ${user.email}` : 'No phone linked');
 
@@ -325,7 +336,6 @@ function updateUserInterface(user) {
   const initials = (user.name || primaryText).slice(0, 2).toUpperCase();
   document.getElementById('user-initials').innerText = initials;
 
-  // Initialize Dashboard
   if (typeof initDashboard === 'function') {
     initDashboard();
   }

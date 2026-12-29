@@ -1,5 +1,9 @@
 require('dotenv').config();
 
+function isProductionEnv() {
+  return Boolean(process.env.VERCEL) || process.env.NODE_ENV === 'production';
+}
+
 /**
  * TextBee SMS Gateway Service
  * Documentation: https://textbee.dev/docs
@@ -69,6 +73,12 @@ async function sendSmsOtp(mobileNumber, otp) {
 
   // ─── PREVIEW / DEV MODE (no API key configured) ─────────────────────────────
   if (!apiKey || apiKey.trim() === '') {
+    if (isProductionEnv()) {
+      const err = new Error('SMS OTP delivery is not configured on the server. Set TEXTBEE_API_KEY in environment variables.');
+      err.statusCode = 503;
+      throw err;
+    }
+
     console.warn('[TextBee] ⚠️  TEXTBEE_API_KEY not set → running in PREVIEW mode');
     console.log(`[TextBee] DEV OTP for ${formattedPhone}: ${otp}`);
     return {
@@ -140,8 +150,14 @@ async function sendSmsOtp(mobileNumber, otp) {
         429: 'TextBee rate limit hit — try again in a minute'
       }[rawResponse.status] || 'Check TextBee dashboard for details';
 
+      if (isProductionEnv()) {
+        const err = new Error(`SMS delivery failed via TextBee (${rawResponse.status}: ${errMsg}). ${hint}`);
+        err.statusCode = 502;
+        throw err;
+      }
+
       return {
-        success:          true,     // OTP still works via preview fallback
+        success:          true,     // Local dev fallback only
         previewMode:      true,
         otpCode:          otp,
         textbeeStatus:    rawResponse.status,
@@ -178,8 +194,16 @@ async function sendSmsOtp(mobileNumber, otp) {
     };
 
   } catch (networkError) {
+    if (networkError.statusCode) {
+      throw networkError;
+    }
     // Fetch itself threw — DNS failure, timeout, etc.
     console.error(`[TextBee] ❌ Network error: ${networkError.message}`);
+    if (isProductionEnv()) {
+      const err = new Error(`SMS gateway unreachable (${networkError.message}). Please try again or use Email verification.`);
+      err.statusCode = 502;
+      throw err;
+    }
     return {
       success:     true,
       previewMode: true,

@@ -10,6 +10,7 @@ let isTrashViewActive = false;
 let selectedFileIds = new Set();
 let movingFile = { fileId: null, fileName: '' };
 let batchMoveMode = false;
+let healthCheckTimer = null;
 
 function initDashboard() {
   setupDropZone();
@@ -17,7 +18,115 @@ function initDashboard() {
   loadUserFiles();
   loadStats();
   checkDbHealth();
-  setInterval(checkDbHealth, 30000); // Check DB health every 30 seconds
+  syncNavigationState();
+  if (!healthCheckTimer) {
+    healthCheckTimer = setInterval(checkDbHealth, 30000);
+  }
+}
+
+// Keyboard Accessibility: Escape closes any open modal
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  ['modal-profile', 'modal-preview', 'modal-share', 'modal-folder-create', 'modal-folder-rename', 'modal-file-move'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el && !el.classList.contains('hidden')) {
+      el.classList.add('hidden');
+      if (id === 'modal-preview') {
+        const area = document.getElementById('preview-content-area');
+        if (area) area.innerHTML = '';
+      }
+    }
+  });
+});
+
+// Navigation helpers for Laptop Left Sidebar + Mobile Bottom Nav
+function navToSection(section) {
+  if (section === 'home') {
+    if (isTrashViewActive) toggleTrashView(false);
+    if (isStarredFilterActive) toggleStarredFilter();
+    navigateToFolder('root');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  } else if (section === 'upload') {
+    const uploadPanel = document.getElementById('upload-panel');
+    uploadPanel?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } else if (section === 'starred') {
+    if (isTrashViewActive) toggleTrashView(false);
+    if (!isStarredFilterActive) toggleStarredFilter();
+    document.getElementById('files-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } else if (section === 'trash') {
+    if (!isTrashViewActive) {
+      toggleTrashView(true);
+    }
+    document.getElementById('files-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  syncNavigationState(section);
+}
+
+function triggerQuickUpload() {
+  const uploadPanel = document.getElementById('upload-panel');
+  uploadPanel?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  const fileInput = document.getElementById('file-input');
+  if (fileInput) fileInput.click();
+}
+
+function setSidebarCategory(category) {
+  const select = document.getElementById('select-filter-category');
+  if (select) {
+    select.value = category;
+  }
+  syncCategoryButtons(category);
+  filterFiles();
+}
+
+function onCategorySelectChange() {
+  const select = document.getElementById('select-filter-category');
+  if (select) {
+    syncCategoryButtons(select.value);
+  }
+  filterFiles();
+}
+
+function syncCategoryButtons(activeCat) {
+  document.querySelectorAll('.sidebar-cat-btn').forEach((btn) => {
+    const isMatch = btn.dataset.cat === activeCat;
+    if (isMatch) {
+      btn.className = 'sidebar-cat-btn w-full min-h-[40px] px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-2.5 bg-cyan-500/15 text-cyan-200 border border-cyan-400/30 transition';
+    } else {
+      btn.className = 'sidebar-cat-btn w-full min-h-[40px] px-3 py-2 rounded-xl text-xs font-medium flex items-center gap-2.5 text-slate-300 hover:bg-slate-800/70 border border-transparent transition';
+    }
+  });
+}
+
+function syncNavigationState(explicitSection) {
+  let active = explicitSection;
+  if (!active) {
+    if (isTrashViewActive) active = 'trash';
+    else if (isStarredFilterActive) active = 'starred';
+    else active = 'home';
+  }
+
+  document.querySelectorAll('.sidebar-nav-btn').forEach((btn) => {
+    const isMatch = btn.dataset.nav === active;
+    if (isMatch) {
+      btn.className = 'sidebar-nav-btn w-full min-h-[44px] px-3 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-between bg-cyan-500/15 text-cyan-200 border border-cyan-400/30 transition';
+    } else {
+      btn.className = 'sidebar-nav-btn w-full min-h-[44px] px-3 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-between text-slate-300 hover:bg-slate-800/70 hover:text-white border border-transparent transition';
+    }
+    // Re-wrap non-trash buttons nicely (only trash has badge child on right)
+    if (btn.dataset.nav !== 'trash') {
+      btn.classList.remove('justify-between');
+      btn.classList.add('gap-3');
+    }
+  });
+
+  document.querySelectorAll('.mobile-nav-btn').forEach((btn) => {
+    const isMatch = btn.dataset.nav === active;
+    if (isMatch) {
+      btn.className = 'mobile-nav-btn relative min-h-[48px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold text-cyan-300 bg-cyan-500/15 transition';
+    } else {
+      btn.className = 'mobile-nav-btn relative min-h-[48px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-slate-400 transition';
+    }
+  });
 }
 
 // Check Database Ping & Health
@@ -29,10 +138,10 @@ async function checkDbHealth() {
     const text = document.getElementById('db-status-text');
 
     if (data.status === 'online') {
-      badge.className = 'hidden sm:inline-flex items-center gap-2 px-2.5 py-1 rounded-full text-xs bg-emerald-50 text-emerald-700 border border-emerald-200';
+      badge.className = 'hidden sm:inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs bg-emerald-500/10 text-emerald-300 border border-emerald-400/25';
       text.innerText = `Valkey Cloud: Online (${data.latencyMs}ms)`;
     } else {
-      badge.className = 'hidden sm:inline-flex items-center gap-2 px-2.5 py-1 rounded-full text-xs bg-amber-50 text-amber-700 border border-amber-200';
+      badge.className = 'hidden sm:inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs bg-amber-500/10 text-amber-300 border border-amber-400/25';
       text.innerText = 'Valkey: Degraded';
     }
   } catch (err) {
@@ -52,7 +161,7 @@ function setupDropZone() {
 
   fileInput.onchange = (e) => {
     handleFilesSelected(Array.from(e.target.files));
-    fileInput.value = ''; // Reset so the same file can be re-selected if removed
+    fileInput.value = '';
   };
 
   ['dragenter', 'dragover'].forEach(eventName => {
@@ -100,13 +209,13 @@ function renderStagedFiles() {
   countSpan.innerText = stagedFiles.length;
 
   list.innerHTML = stagedFiles.map((file, idx) => `
-    <div class="flex items-center justify-between p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs">
-      <div class="flex items-center gap-2.5 truncate max-w-[80%]">
-        <i class="${getFileIconClass(file.name)} text-indigo-500 text-sm"></i>
-        <span class="font-medium text-slate-700 truncate">${escapeHtml(file.name)}</span>
-        <span class="text-slate-400 text-[11px] font-mono">(${formatBytes(file.size)})</span>
+    <div class="flex items-center justify-between p-2.5 bg-slate-950/70 border border-slate-800 rounded-xl text-xs">
+      <div class="flex items-center gap-2.5 truncate max-w-[82%]">
+        <i class="${getFileIconClass(file.name)} text-sm shrink-0"></i>
+        <span class="font-medium text-slate-200 truncate">${escapeHtml(file.name)}</span>
+        <span class="text-slate-400 text-[11px] font-mono shrink-0">(${formatBytes(file.size)})</span>
       </div>
-      <button type="button" onclick="removeStagedFile(${idx})" class="w-6 h-6 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition">
+      <button type="button" onclick="removeStagedFile(${idx})" aria-label="Remove staged file" class="min-w-[36px] min-h-[36px] rounded-lg text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 flex items-center justify-center transition">
         <i class="fa-solid fa-xmark"></i>
       </button>
     </div>
@@ -123,7 +232,7 @@ function clearStagedFiles() {
   renderStagedFiles();
 }
 
-// Upload Staged Files with Live Progress
+// Upload Staged Files with Live Progress + 3D Cloud Flight
 function startFileUpload() {
   if (stagedFiles.length === 0) {
     showToast('Please select at least one file to backup', 'warning');
@@ -148,6 +257,10 @@ function startFileUpload() {
   btn.disabled = true;
   btn.classList.add('opacity-50', 'cursor-not-allowed');
 
+  if (window.Vault3D) {
+    window.Vault3D.setUploadProgress(5, stagedFiles.length);
+  }
+
   const xhr = new XMLHttpRequest();
   xhr.open('POST', '/api/files/upload', true);
 
@@ -156,6 +269,9 @@ function startFileUpload() {
       const percent = Math.round((e.loaded / e.total) * 100);
       progressBar.style.width = percent + '%';
       progressText.innerText = percent + '%';
+      if (window.Vault3D) {
+        window.Vault3D.setUploadProgress(percent, stagedFiles.length);
+      }
     }
   };
 
@@ -165,6 +281,7 @@ function startFileUpload() {
     progressContainer.classList.add('hidden');
 
     if (xhr.status >= 200 && xhr.status < 300) {
+      if (window.Vault3D) window.Vault3D.completeUpload();
       try {
         const res = JSON.parse(xhr.responseText);
         showToast(res.message || 'Files backed up successfully to Valkey Redis!', 'success');
@@ -176,6 +293,7 @@ function startFileUpload() {
         showToast('Uploaded successfully', 'success');
       }
     } else {
+      if (window.Vault3D) window.Vault3D.resetUpload();
       let errMsg = 'Upload failed';
       try {
         const errRes = JSON.parse(xhr.responseText);
@@ -186,6 +304,7 @@ function startFileUpload() {
   };
 
   xhr.onerror = () => {
+    if (window.Vault3D) window.Vault3D.resetUpload();
     btn.disabled = false;
     btn.classList.remove('opacity-50', 'cursor-not-allowed');
     progressContainer.classList.add('hidden');
@@ -206,7 +325,7 @@ async function loadUserFiles() {
   grid.classList.add('hidden');
 
   try {
-    const res = await fetch('/api/files');
+    const res = await fetch('/api/files', { cache: 'no-store' });
     const data = await res.json();
 
     if (!res.ok || !data.success) {
@@ -216,7 +335,6 @@ async function loadUserFiles() {
     userFiles = data.files || [];
     filterFiles();
 
-    // Update last sync time
     const lastSync = document.getElementById('stat-last-sync');
     if (lastSync) {
       lastSync.innerText = `Updated at ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
@@ -229,10 +347,24 @@ async function loadUserFiles() {
   }
 }
 
-// Load Stats
+function syncTrashBadges(count) {
+  const numeric = Number(count) || 0;
+  ['trash-badge-count', 'sidebar-trash-badge', 'mobile-trash-badge'].forEach((badgeId) => {
+    const badge = document.getElementById(badgeId);
+    if (!badge) return;
+    badge.innerText = String(numeric);
+    if (numeric > 0) {
+      badge.classList.remove('hidden');
+    } else {
+      badge.classList.add('hidden');
+    }
+  });
+}
+
+// Load Stats & Update 3D Storage Ring
 async function loadStats() {
   try {
-    const res = await fetch('/api/files/stats');
+    const res = await fetch('/api/files/stats', { cache: 'no-store' });
     const data = await res.json();
     if (res.ok && data.success && data.stats) {
       const s = data.stats;
@@ -242,18 +374,15 @@ async function loadStats() {
       const quotaEl = document.getElementById('stat-quota-total');
       if (quotaEl) quotaEl.innerText = `/ ${s.quotaFormatted || '500 MB'}`;
 
+      const pct = s.usagePercent || 0;
       const progressEl = document.getElementById('stat-storage-progress');
-      if (progressEl) progressEl.style.width = `${s.usagePercent || 0}%`;
+      if (progressEl) progressEl.style.width = `${pct}%`;
 
-      const trashBadge = document.getElementById('trash-badge-count');
-      if (trashBadge) {
-        if (s.trashCount > 0) {
-          trashBadge.innerText = s.trashCount;
-          trashBadge.classList.remove('hidden');
-        } else {
-          trashBadge.classList.add('hidden');
-        }
+      if (window.Vault3D) {
+        window.Vault3D.setStorageUsage(pct);
       }
+
+      syncTrashBadges(s.trashCount);
     }
   } catch (e) {
     console.error('Failed to load stats', e);
@@ -293,33 +422,33 @@ function filterFiles() {
 
     if (isTrashViewActive) {
       return `
-        <div class="bg-white border border-rose-200/90 hover:shadow-md rounded-2xl p-4 transition-all flex flex-col justify-between">
+        <div class="vault-card-3d bg-slate-900/75 border border-rose-500/35 rounded-2xl p-4 flex flex-col justify-between">
           <div class="flex items-start justify-between gap-2 mb-3">
-            <div class="w-10 h-10 rounded-xl bg-rose-50 border border-rose-100 flex items-center justify-center text-rose-500 text-lg">
+            <div class="w-10 h-10 rounded-xl bg-rose-500/15 border border-rose-400/25 flex items-center justify-center text-rose-400 text-lg">
               <i class="${iconClass}"></i>
             </div>
-            <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-rose-50 text-rose-600">
+            <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-400/25">
               TRASHED
             </span>
           </div>
 
           <div class="mb-4">
-            <h4 class="text-xs font-bold text-slate-800 truncate" title="${escapeHtml(file.originalName)}">
+            <h4 class="text-xs font-bold text-white truncate" title="${escapeHtml(file.originalName)}">
               ${escapeHtml(file.originalName)}
             </h4>
             <div class="flex items-center gap-2 text-[11px] text-slate-400 mt-1 font-mono">
               <span>${formatBytes(file.size)}</span>
               <span>•</span>
-              <span class="text-rose-500 font-sans">Trashed ${dateFormatted}</span>
+              <span class="text-rose-300 font-sans">Trashed ${dateFormatted}</span>
             </div>
           </div>
 
-          <div class="pt-3 border-t border-slate-100 flex items-center gap-2">
-            <button onclick="restoreSingleFile('${file.fileId}')" class="flex-1 py-1.5 px-3 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold rounded-lg transition flex items-center justify-center gap-1.5">
+          <div class="pt-3 border-t border-slate-800 flex items-center gap-2">
+            <button onclick="restoreSingleFile('${file.fileId}')" class="touch-target flex-1 py-2 px-3 bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/30 text-emerald-300 text-xs font-semibold rounded-xl transition flex items-center justify-center gap-1.5">
               <i class="fa-solid fa-rotate-left text-xs"></i>
               <span>Restore</span>
             </button>
-            <button onclick="deletePermanently('${file.fileId}', '${escapeHtml(file.originalName)}')" class="py-1.5 px-3 bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold rounded-lg transition flex items-center justify-center gap-1.5">
+            <button onclick="deletePermanently('${file.fileId}', '${escapeHtml(file.originalName)}')" class="touch-target py-2 px-3 bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/30 text-rose-300 text-xs font-semibold rounded-xl transition flex items-center justify-center gap-1.5">
               <i class="fa-solid fa-trash-can text-xs"></i>
               <span>Purge</span>
             </button>
@@ -331,21 +460,23 @@ function filterFiles() {
     const isSelected = selectedFileIds.has(file.fileId);
 
     return `
-      <div class="group bg-white border ${isSelected ? 'border-indigo-500 ring-2 ring-indigo-500/20 shadow-md' : 'border-slate-200 hover:border-indigo-300 hover:shadow-md'} rounded-2xl p-4 transition-all flex flex-col justify-between">
-        
+      <div class="group vault-card-3d bg-slate-900/70 border ${isSelected ? 'border-cyan-400 ring-2 ring-cyan-400/25 shadow-[0_0_24px_rgba(34,211,238,0.2)]' : 'border-slate-800/90'} rounded-2xl p-4 flex flex-col justify-between">
+
         <!-- Top File Header -->
         <div class="flex items-start justify-between gap-2 mb-3">
           <div class="flex items-center gap-2.5">
-            <input type="checkbox" onchange="toggleSelectFile('${file.fileId}', event)" ${isSelected ? 'checked' : ''} class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 border-slate-300 cursor-pointer" />
-            <div class="w-10 h-10 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-center text-indigo-600 text-lg group-hover:scale-105 transition">
+            <label class="touch-target flex items-center justify-center cursor-pointer -m-1.5 p-1.5">
+              <input type="checkbox" aria-label="Select ${escapeHtml(file.originalName)}" onchange="toggleSelectFile('${file.fileId}', event)" ${isSelected ? 'checked' : ''} class="w-4 h-4 rounded accent-cyan-400 cursor-pointer" />
+            </label>
+            <div class="w-10 h-10 rounded-xl bg-slate-950/80 border border-slate-700/80 flex items-center justify-center text-lg">
               <i class="${iconClass}"></i>
             </div>
           </div>
           <div class="flex items-center gap-1.5">
-            <button onclick="toggleStar('${file.fileId}')" title="${file.isStarred ? 'Remove from favorites' : 'Mark as favorite'}" class="w-7 h-7 rounded-lg hover:bg-amber-50 flex items-center justify-center transition ${file.isStarred ? 'text-amber-400' : 'text-slate-300 hover:text-amber-400'}">
+            <button onclick="toggleStar('${file.fileId}')" aria-label="${file.isStarred ? 'Remove from favorites' : 'Mark as favorite'}" title="${file.isStarred ? 'Remove from favorites' : 'Mark as favorite'}" class="touch-target w-9 h-9 rounded-xl hover:bg-amber-500/15 flex items-center justify-center transition ${file.isStarred ? 'text-amber-400' : 'text-slate-500 hover:text-amber-300'}">
               <i class="${file.isStarred ? 'fa-solid' : 'fa-regular'} fa-star text-sm"></i>
             </button>
-            <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
+            <span class="text-[10px] font-bold font-mono uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-950/80 border border-slate-700/70 text-cyan-200">
               ${escapeHtml(file.extension || 'FILE')}
             </span>
           </div>
@@ -353,7 +484,7 @@ function filterFiles() {
 
         <!-- File Name & Meta -->
         <div class="mb-4">
-          <h4 class="text-xs font-bold text-slate-800 truncate" title="${escapeHtml(file.originalName)}">
+          <h4 class="text-xs sm:text-sm font-bold text-white truncate" title="${escapeHtml(file.originalName)}">
             ${escapeHtml(file.originalName)}
           </h4>
           <div class="flex items-center gap-2 text-[11px] text-slate-400 mt-1 font-mono">
@@ -363,26 +494,26 @@ function filterFiles() {
           </div>
         </div>
 
-        <!-- Action Buttons -->
-        <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-1">
-          <button onclick="previewFile('${file.fileId}', '${escapeHtml(file.originalName)}', '${file.mimeType}', ${file.size})" title="Preview" class="flex-1 py-1.5 px-2 bg-slate-50 hover:bg-indigo-50 hover:text-indigo-600 text-slate-600 text-xs font-semibold rounded-lg transition flex items-center justify-center gap-1.5">
+        <!-- Action Buttons (Always visible on mobile & desktop; no hover-only actions) -->
+        <div class="pt-3 border-t border-slate-800/90 flex items-center justify-between gap-1.5">
+          <button onclick="previewFile('${file.fileId}', '${escapeHtml(file.originalName)}', '${file.mimeType}', ${file.size})" title="Preview" class="touch-target flex-1 py-2 px-2.5 bg-slate-950/70 hover:bg-cyan-500/15 hover:text-cyan-200 border border-slate-800 hover:border-cyan-400/35 text-slate-200 text-xs font-semibold rounded-xl transition flex items-center justify-center gap-1.5">
             <i class="fa-regular fa-eye text-xs"></i>
             <span>View</span>
           </button>
 
-          <button onclick="openShareModal('${file.fileId}', '${escapeHtml(file.originalName)}')" title="Share link with expiry & password" class="w-8 h-8 rounded-lg bg-slate-50 hover:bg-indigo-50 hover:text-indigo-600 text-slate-500 flex items-center justify-center transition text-xs">
+          <button onclick="openShareModal('${file.fileId}', '${escapeHtml(file.originalName)}')" aria-label="Share ${escapeHtml(file.originalName)}" title="Share link with expiry & password" class="touch-target w-11 h-11 sm:w-9 sm:h-9 rounded-xl bg-slate-950/70 border border-slate-800 hover:bg-cyan-500/15 hover:text-cyan-200 hover:border-cyan-400/35 text-slate-300 flex items-center justify-center transition text-xs">
             <i class="fa-solid fa-share-nodes"></i>
           </button>
 
-          <button onclick="openMoveModal('${file.fileId}', '${escapeHtml(file.originalName)}')" title="Move to folder" class="w-8 h-8 rounded-lg bg-slate-50 hover:bg-indigo-50 hover:text-indigo-600 text-slate-500 flex items-center justify-center transition text-xs">
+          <button onclick="openMoveModal('${file.fileId}', '${escapeHtml(file.originalName)}')" aria-label="Move ${escapeHtml(file.originalName)}" title="Move to folder" class="touch-target w-11 h-11 sm:w-9 sm:h-9 rounded-xl bg-slate-950/70 border border-slate-800 hover:bg-cyan-500/15 hover:text-cyan-200 hover:border-cyan-400/35 text-slate-300 flex items-center justify-center transition text-xs">
             <i class="fa-solid fa-folder-tree"></i>
           </button>
 
-          <a href="/api/files/${file.fileId}/download" download title="Download file from Valkey" class="w-8 h-8 rounded-lg bg-slate-50 hover:bg-emerald-50 hover:text-emerald-600 text-slate-500 flex items-center justify-center transition text-xs">
+          <a href="/api/files/${file.fileId}/download" download aria-label="Download ${escapeHtml(file.originalName)}" title="Download file from Valkey" class="touch-target w-11 h-11 sm:w-9 sm:h-9 rounded-xl bg-slate-950/70 border border-slate-800 hover:bg-emerald-500/15 hover:text-emerald-300 hover:border-emerald-400/35 text-slate-300 flex items-center justify-center transition text-xs">
             <i class="fa-solid fa-download"></i>
           </a>
 
-          <button onclick="confirmDeleteFile('${file.fileId}', '${escapeHtml(file.originalName)}')" title="Move to Trash" class="w-8 h-8 rounded-lg bg-slate-50 hover:bg-rose-50 hover:text-rose-600 text-slate-500 flex items-center justify-center transition text-xs">
+          <button onclick="confirmDeleteFile('${file.fileId}', '${escapeHtml(file.originalName)}')" aria-label="Move ${escapeHtml(file.originalName)} to Trash" title="Move to Trash" class="touch-target w-11 h-11 sm:w-9 sm:h-9 rounded-xl bg-slate-950/70 border border-slate-800 hover:bg-rose-500/15 hover:text-rose-300 hover:border-rose-400/35 text-slate-300 flex items-center justify-center transition text-xs">
             <i class="fa-regular fa-trash-can"></i>
           </button>
         </div>
@@ -390,6 +521,10 @@ function filterFiles() {
       </div>
     `;
   }).join('');
+
+  if (window.Vault3D) {
+    window.Vault3D.refreshCardTilt();
+  }
 }
 
 // Preview File Modal
@@ -409,43 +544,43 @@ function previewFile(fileId, filename, mimeType, size) {
   const previewUrl = `/api/files/${fileId}/preview`;
 
   if (mimeType.startsWith('image/')) {
-    contentArea.innerHTML = `<img src="${previewUrl}" alt="${filename}" class="max-h-[70vh] max-w-full rounded-xl object-contain shadow-sm" />`;
+    contentArea.innerHTML = `<img src="${previewUrl}" alt="${escapeHtml(filename)}" class="max-h-[65vh] max-w-full rounded-xl object-contain shadow-lg" />`;
   } else if (mimeType.startsWith('audio/')) {
     contentArea.innerHTML = `
-      <div class="text-center p-8 bg-white rounded-2xl shadow-sm border border-slate-200">
-        <i class="fa-solid fa-music text-4xl text-indigo-500 mb-4"></i>
-        <audio controls class="w-full max-w-md">
+      <div class="text-center p-6 sm:p-8 vault-glass rounded-2xl w-full max-w-md">
+        <i class="fa-solid fa-music text-4xl text-cyan-400 mb-4"></i>
+        <audio controls class="w-full">
           <source src="${previewUrl}" type="${mimeType}">
           Your browser does not support audio playback.
         </audio>
       </div>`;
   } else if (mimeType.startsWith('video/')) {
     contentArea.innerHTML = `
-      <video controls class="max-h-[70vh] max-w-full rounded-xl shadow-sm">
+      <video controls class="max-h-[65vh] max-w-full rounded-xl shadow-lg">
         <source src="${previewUrl}" type="${mimeType}">
         Your browser does not support video playback.
       </video>`;
   } else if (mimeType === 'application/pdf') {
-    contentArea.innerHTML = `<iframe src="${previewUrl}" class="w-full h-[70vh] rounded-xl border border-slate-200 bg-white"></iframe>`;
+    contentArea.innerHTML = `<iframe src="${previewUrl}" class="w-full h-[65vh] rounded-xl border border-slate-700 bg-white"></iframe>`;
   } else if (mimeType.startsWith('text/') || mimeType.includes('json') || mimeType.includes('javascript') || mimeType.includes('xml')) {
-    contentArea.innerHTML = `<div class="p-4 text-center text-slate-400"><i class="fa-solid fa-circle-notch fa-spin text-xl"></i> Loading text...</div>`;
+    contentArea.innerHTML = `<div class="p-4 text-center text-slate-400"><i class="fa-solid fa-circle-notch fa-spin text-xl text-cyan-400"></i> Loading text...</div>`;
     fetch(previewUrl)
       .then(res => res.text())
       .then(txt => {
-        contentArea.innerHTML = `<pre class="w-full h-[70vh] overflow-auto p-4 bg-slate-900 text-slate-100 rounded-xl font-mono text-xs select-text text-left">${escapeHtml(txt.slice(0, 50000))}</pre>`;
+        contentArea.innerHTML = `<pre class="w-full h-[65vh] overflow-auto p-4 bg-slate-950 text-cyan-100 border border-slate-800 rounded-xl font-mono text-xs select-text text-left">${escapeHtml(txt.slice(0, 50000))}</pre>`;
       })
       .catch(() => {
-        contentArea.innerHTML = `<p class="text-rose-500 text-xs">Could not load text preview.</p>`;
+        contentArea.innerHTML = `<p class="text-rose-400 text-xs">Could not load text preview.</p>`;
       });
   } else {
     contentArea.innerHTML = `
-      <div class="text-center p-8 bg-white rounded-2xl shadow-sm border border-slate-200 max-w-sm">
-        <div class="w-16 h-16 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto mb-4 text-2xl">
+      <div class="text-center p-6 sm:p-8 vault-glass rounded-2xl max-w-sm">
+        <div class="w-16 h-16 rounded-2xl bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 flex items-center justify-center mx-auto mb-4 text-2xl">
           <i class="${getFileIconClass(filename)}"></i>
         </div>
-        <p class="font-bold text-slate-800 text-sm mb-1">${escapeHtml(filename)}</p>
+        <p class="font-bold text-white text-sm mb-1 break-all">${escapeHtml(filename)}</p>
         <p class="text-xs text-slate-400 mb-4">This binary file format is safely backed up in Valkey Redis. Download to view.</p>
-        <a href="${previewUrl}" download class="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-xl text-xs font-semibold shadow hover:bg-indigo-700 transition">
+        <a href="${previewUrl}" download class="touch-target inline-flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-cyan-500 to-blue-600 text-slate-950 rounded-xl text-xs font-bold shadow transition">
           <i class="fa-solid fa-download"></i>
           <span>Download File</span>
         </a>
@@ -458,28 +593,6 @@ function previewFile(fileId, filename, mimeType, size) {
 function closePreviewModal() {
   document.getElementById('modal-preview').classList.add('hidden');
   document.getElementById('preview-content-area').innerHTML = '';
-}
-
-// Delete File
-async function confirmDeleteFile(fileId, filename) {
-  if (!confirm(`Are you sure you want to remove "${filename}" from your Valkey cloud backup?`)) {
-    return;
-  }
-
-  try {
-    const res = await fetch(`/api/files/${fileId}`, { method: 'DELETE' });
-    const data = await res.json();
-
-    if (!res.ok || !data.success) {
-      throw new Error(data.message || 'Failed to delete file');
-    }
-
-    showToast(`"${filename}" removed from backup`, 'info');
-    loadUserFiles();
-    loadStats();
-  } catch (err) {
-    showToast(err.message, 'error');
-  }
 }
 
 // Helpers
@@ -500,38 +613,38 @@ function getFileCategory(ext) {
 function getFileIconClass(filename) {
   const ext = (filename.split('.').pop() || '').toLowerCase();
   switch (ext) {
-    case 'pdf': return 'fa-solid fa-file-pdf text-rose-500';
+    case 'pdf': return 'fa-solid fa-file-pdf text-rose-400';
     case 'doc':
-    case 'docx': return 'fa-solid fa-file-word text-blue-500';
+    case 'docx': return 'fa-solid fa-file-word text-sky-400';
     case 'xls':
     case 'xlsx':
-    case 'csv': return 'fa-solid fa-file-excel text-emerald-500';
+    case 'csv': return 'fa-solid fa-file-excel text-emerald-400';
     case 'ppt':
-    case 'pptx': return 'fa-solid fa-file-powerpoint text-orange-500';
+    case 'pptx': return 'fa-solid fa-file-powerpoint text-orange-400';
     case 'zip':
     case 'rar':
     case '7z':
     case 'tar':
-    case 'gz': return 'fa-solid fa-file-zipper text-amber-500';
+    case 'gz': return 'fa-solid fa-file-zipper text-amber-400';
     case 'jpg':
     case 'jpeg':
     case 'png':
     case 'gif':
     case 'webp':
-    case 'svg': return 'fa-solid fa-file-image text-purple-500';
+    case 'svg': return 'fa-solid fa-file-image text-purple-400';
     case 'mp3':
     case 'wav':
-    case 'ogg': return 'fa-solid fa-file-audio text-pink-500';
+    case 'ogg': return 'fa-solid fa-file-audio text-pink-400';
     case 'mp4':
     case 'mov':
     case 'avi':
-    case 'webm': return 'fa-solid fa-file-video text-red-500';
+    case 'webm': return 'fa-solid fa-file-video text-red-400';
     case 'js':
     case 'ts':
     case 'py':
     case 'html':
     case 'css':
-    case 'json': return 'fa-solid fa-file-code text-cyan-500';
+    case 'json': return 'fa-solid fa-file-code text-cyan-400';
     default: return 'fa-solid fa-file text-slate-400';
   }
 }
@@ -635,22 +748,20 @@ async function handleCreateShareLink() {
       throw new Error(data.message || 'Failed to create share link');
     }
 
-    // Display result
     const resultBox = document.getElementById('share-result-container');
     const resultUrl = document.getElementById('share-result-url');
     const badges = document.getElementById('share-result-badges');
 
     resultUrl.value = data.shareUrl;
     badges.innerHTML = [
-      data.share.hasPassword ? '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 font-semibold"><i class="fa-solid fa-lock text-[9px]"></i> Password</span>' : '',
-      data.share.maxDownloads > 0 ? `<span class="px-1.5 py-0.5 rounded bg-blue-100 text-blue-700 font-semibold">Max ${data.share.maxDownloads} DL</span>` : '',
-      `<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 font-semibold">${data.share.expiresIn > 0 ? formatExpiryBadge(data.share.expiresIn) : 'No Expiry'}</span>`
+      data.share.hasPassword ? '<span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-200 font-semibold"><i class="fa-solid fa-lock text-[9px]"></i> Password</span>' : '',
+      data.share.maxDownloads > 0 ? `<span class="px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-200 font-semibold">Max ${data.share.maxDownloads} DL</span>` : '',
+      `<span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-200 font-semibold">${data.share.expiresIn > 0 ? formatExpiryBadge(data.share.expiresIn) : 'No Expiry'}</span>`
     ].filter(Boolean).join(' ');
 
     resultBox.classList.remove('hidden');
     showToast('Secure share link created!', 'success');
 
-    // Refresh active shares list
     loadActiveShares(currentShareFile.fileId);
 
   } catch (err) {
@@ -675,10 +786,10 @@ function copyGeneratedShareLink() {
   const copyBtn = document.getElementById('btn-copy-share');
   const copyText = document.getElementById('copy-btn-text');
   copyText.innerText = 'Copied!';
-  copyBtn.classList.add('bg-emerald-700');
+  copyBtn.classList.add('bg-emerald-400');
   setTimeout(() => {
     copyText.innerText = 'Copy';
-    copyBtn.classList.remove('bg-emerald-700');
+    copyBtn.classList.remove('bg-emerald-400');
   }, 2000);
 }
 
@@ -699,7 +810,7 @@ function copyToClipboard(text) {
 async function loadActiveShares(fileId) {
   const container = document.getElementById('active-shares-list');
   const countEl = document.getElementById('active-shares-count');
-  container.innerHTML = `<div class="text-center py-4 text-slate-400 text-xs"><i class="fa-solid fa-circle-notch fa-spin mr-1"></i> Loading active links...</div>`;
+  container.innerHTML = `<div class="text-center py-4 text-slate-400 text-xs"><i class="fa-solid fa-circle-notch fa-spin mr-1 text-cyan-400"></i> Loading active links...</div>`;
 
   try {
     const res = await fetch(`/api/shares/file/${fileId}`);
@@ -720,12 +831,12 @@ async function loadActiveShares(fileId) {
       const dlInfo = s.maxDownloads > 0 ? `${s.downloadsCount}/${s.maxDownloads} downloads` : `${s.downloadsCount} downloads`;
 
       return `
-        <div class="p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs flex items-center justify-between gap-2">
+        <div class="p-2.5 bg-slate-950/70 border border-slate-800 rounded-xl text-xs flex items-center justify-between gap-2">
           <div class="truncate flex-1">
             <div class="flex items-center gap-1.5">
-              <span class="font-mono text-slate-700 font-semibold truncate">${s.shareId}</span>
-              ${s.hasPassword ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 font-bold"><i class="fa-solid fa-lock text-[8px]"></i> PWD</span>' : ''}
-              ${s.maxDownloads > 0 ? `<span class="text-[9px] px-1.5 py-0.5 rounded bg-blue-100 text-blue-700 font-bold">Burn</span>` : ''}
+              <span class="font-mono text-cyan-200 font-semibold truncate">${s.shareId}</span>
+              ${s.hasPassword ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold"><i class="fa-solid fa-lock text-[8px]"></i> PWD</span>' : ''}
+              ${s.maxDownloads > 0 ? `<span class="text-[9px] px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 font-bold">Burn</span>` : ''}
             </div>
             <div class="text-[10px] text-slate-400 mt-0.5 flex items-center gap-1.5">
               <span><i class="fa-solid fa-download text-[9px]"></i> ${dlInfo}</span>
@@ -733,11 +844,11 @@ async function loadActiveShares(fileId) {
               <span><i class="fa-regular fa-clock text-[9px]"></i> Exp: ${expiresFormatted}</span>
             </div>
           </div>
-          <div class="flex items-center gap-1 shrink-0">
-            <button onclick="copyToClipboard('${shareUrl}')" title="Copy share link" class="w-7 h-7 rounded-lg bg-white border border-slate-200 text-slate-600 hover:text-indigo-600 hover:border-indigo-300 flex items-center justify-center transition text-xs">
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button onclick="copyToClipboard('${shareUrl}')" aria-label="Copy share link" title="Copy share link" class="touch-target w-9 h-9 rounded-lg bg-slate-900 border border-slate-700 text-slate-300 hover:text-cyan-300 hover:border-cyan-400/40 flex items-center justify-center transition text-xs">
               <i class="fa-regular fa-copy"></i>
             </button>
-            <button onclick="revokeShare('${s.shareId}', '${fileId}')" title="Revoke this link immediately" class="w-7 h-7 rounded-lg bg-white border border-slate-200 text-slate-400 hover:text-rose-600 hover:border-rose-300 hover:bg-rose-50 flex items-center justify-center transition text-xs">
+            <button onclick="revokeShare('${s.shareId}', '${fileId}')" aria-label="Revoke share link" title="Revoke this link immediately" class="touch-target w-9 h-9 rounded-lg bg-slate-900 border border-slate-700 text-slate-400 hover:text-rose-300 hover:border-rose-400/40 hover:bg-rose-500/15 flex items-center justify-center transition text-xs">
               <i class="fa-regular fa-trash-can"></i>
             </button>
           </div>
@@ -769,12 +880,12 @@ async function revokeShare(shareId, fileId) {
 }
 
 // ==========================================
-// 📁 FOLDERS & ⭐ STARRED FAVORITES FEATURE
+// 📁 3D FOLDERS & ⭐ STARRED FAVORITES FEATURE
 // ==========================================
 
 async function loadUserFolders() {
   try {
-    const res = await fetch('/api/folders');
+    const res = await fetch('/api/folders', { cache: 'no-store' });
     const data = await res.json();
     if (res.ok && data.success && Array.isArray(data.folders)) {
       userFolders = data.folders;
@@ -786,41 +897,70 @@ async function loadUserFolders() {
   }
 }
 
+function getFolder3DPalette(color) {
+  switch (color) {
+    case 'emerald':
+      return { back: '#065f46', front: 'linear-gradient(155deg, #34d399, #059669)', tab: '#10b981', glow: 'hover:border-emerald-400/50' };
+    case 'amber':
+      return { back: '#92400e', front: 'linear-gradient(155deg, #fbbf24, #d97706)', tab: '#f59e0b', glow: 'hover:border-amber-400/50' };
+    case 'rose':
+      return { back: '#9f1239', front: 'linear-gradient(155deg, #fb7185, #e11d48)', tab: '#f43f5e', glow: 'hover:border-rose-400/50' };
+    case 'purple':
+      return { back: '#5b21b6', front: 'linear-gradient(155deg, #a78bfa, #7c3aed)', tab: '#8b5cf6', glow: 'hover:border-purple-400/50' };
+    case 'blue':
+      return { back: '#1e40af', front: 'linear-gradient(155deg, #60a5fa, #2563eb)', tab: '#3b82f6', glow: 'hover:border-blue-400/50' };
+    default:
+      return { back: '#3730a3', front: 'linear-gradient(155deg, #818cf8, #4f46e5)', tab: '#6366f1', glow: 'hover:border-indigo-400/50' };
+  }
+}
+
+function openFolderWithAnimation(cardEl, folderId) {
+  if (cardEl) {
+    cardEl.classList.add('folder-opening');
+  }
+  setTimeout(() => {
+    navigateToFolder(folderId);
+  }, 160);
+}
+
 function renderFolders() {
   const section = document.getElementById('folders-section');
   const grid = document.getElementById('folders-grid');
   if (!section || !grid) return;
 
-  if (currentFolderId !== 'root' || isStarredFilterActive || userFolders.length === 0) {
+  if (currentFolderId !== 'root' || isStarredFilterActive || isTrashViewActive || userFolders.length === 0) {
     section.classList.add('hidden');
     return;
   }
 
   section.classList.remove('hidden');
   grid.innerHTML = userFolders.map(folder => {
-    const c = getFolderColorClasses(folder.color);
+    const p = getFolder3DPalette(folder.color);
     return `
-      <div onclick="navigateToFolder('${folder.folderId}')" class="cursor-pointer bg-white border border-slate-200 ${c.hover} hover:shadow-md rounded-2xl p-3.5 transition flex items-center gap-3 group">
-        <div class="w-10 h-10 rounded-xl ${c.bg} ${c.text} flex items-center justify-center text-lg group-hover:scale-105 transition shrink-0">
-          <i class="fa-solid fa-folder"></i>
+      <div
+        role="button"
+        tabindex="0"
+        aria-label="Open folder ${escapeHtml(folder.name)}"
+        onclick="openFolderWithAnimation(this, '${folder.folderId}')"
+        onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openFolderWithAnimation(this, '${folder.folderId}');}"
+        class="folder-3d-card vault-card-3d touch-target cursor-pointer bg-slate-900/75 border border-slate-800 ${p.glow} rounded-2xl p-3.5 transition flex items-center gap-3.5 group"
+      >
+        <div class="folder-3d-icon" aria-hidden="true">
+          <div class="folder-3d-tab" style="background: ${p.tab};"></div>
+          <div class="folder-3d-back" style="background: ${p.back};"></div>
+          <div class="folder-3d-paper"></div>
+          <div class="folder-3d-front" style="background: ${p.front};"></div>
         </div>
         <div class="truncate flex-1">
-          <h5 class="text-xs font-bold text-slate-800 truncate" title="${escapeHtml(folder.name)}">${escapeHtml(folder.name)}</h5>
-          <span class="text-[10px] text-slate-400 font-medium">${folder.fileCount || 0} file${(folder.fileCount === 1) ? '' : 's'}</span>
+          <h5 class="text-xs sm:text-sm font-bold text-white truncate" title="${escapeHtml(folder.name)}">${escapeHtml(folder.name)}</h5>
+          <span class="text-[11px] text-slate-400 font-medium">${folder.fileCount || 0} file${(folder.fileCount === 1) ? '' : 's'}</span>
         </div>
       </div>
     `;
   }).join('');
-}
 
-function getFolderColorClasses(color) {
-  switch (color) {
-    case 'emerald': return { bg: 'bg-emerald-50', text: 'text-emerald-600', hover: 'hover:border-emerald-300' };
-    case 'amber': return { bg: 'bg-amber-50', text: 'text-amber-600', hover: 'hover:border-amber-300' };
-    case 'rose': return { bg: 'bg-rose-50', text: 'text-rose-600', hover: 'hover:border-rose-300' };
-    case 'purple': return { bg: 'bg-purple-50', text: 'text-purple-600', hover: 'hover:border-purple-300' };
-    case 'blue': return { bg: 'bg-blue-50', text: 'text-blue-600', hover: 'hover:border-blue-300' };
-    default: return { bg: 'bg-indigo-50', text: 'text-indigo-600', hover: 'hover:border-indigo-300' };
+  if (window.Vault3D) {
+    window.Vault3D.refreshCardTilt();
   }
 }
 
@@ -848,6 +988,7 @@ function navigateToFolder(folderId) {
   updateUploadFolderSelect();
   renderFolders();
   filterFiles();
+  syncNavigationState();
 }
 
 function updateUploadFolderSelect() {
@@ -870,24 +1011,22 @@ function toggleStarredFilter() {
   const icon = document.getElementById('filter-star-icon');
 
   if (isStarredFilterActive) {
-    btn.classList.add('bg-amber-100', 'border-amber-300', 'text-amber-800');
-    btn.classList.remove('bg-slate-50', 'border-slate-200', 'text-slate-600');
-    icon.className = 'fa-solid fa-star text-amber-500';
+    btn.className = 'touch-target px-3 py-2 text-xs font-semibold bg-amber-500/20 text-amber-200 rounded-xl transition flex items-center gap-1.5 border border-amber-400/45';
+    icon.className = 'fa-solid fa-star text-amber-400';
   } else {
-    btn.classList.remove('bg-amber-100', 'border-amber-300', 'text-amber-800');
-    btn.classList.add('bg-slate-50', 'border-slate-200', 'text-slate-600');
-    icon.className = 'fa-regular fa-star text-amber-500';
+    btn.className = 'touch-target px-3 py-2 text-xs font-semibold bg-slate-900/70 text-slate-300 hover:bg-amber-500/15 hover:text-amber-300 rounded-xl transition flex items-center gap-1.5 border border-slate-700/80';
+    icon.className = 'fa-regular fa-star text-amber-400';
   }
 
   renderFolders();
   filterFiles();
+  syncNavigationState();
 }
 
 async function toggleStar(fileId) {
   const file = userFiles.find(f => f.fileId === fileId);
   if (!file) return;
 
-  // Optimistic update
   file.isStarred = !file.isStarred;
   filterFiles();
 
@@ -899,7 +1038,6 @@ async function toggleStar(fileId) {
     }
     showToast(data.message || (file.isStarred ? 'Added to Starred' : 'Removed from Starred'), 'info');
   } catch (err) {
-    // Revert optimistic update
     file.isStarred = !file.isStarred;
     filterFiles();
     showToast(err.message, 'error');
@@ -1010,6 +1148,7 @@ async function confirmDeleteCurrentFolder() {
 
 // Move File Modal
 function openMoveModal(fileId, fileName) {
+  batchMoveMode = false;
   movingFile = { fileId, fileName };
   document.getElementById('move-file-name').innerText = fileName;
 
@@ -1029,13 +1168,13 @@ function openMoveModal(fileId, fileName) {
   ];
 
   container.innerHTML = destinations.map(d => `
-    <div onclick="handleMoveFile('${d.folderId}')" class="p-3 rounded-xl border ${d.isCurrent ? 'border-indigo-300 bg-indigo-50/50 cursor-default' : 'border-slate-200 hover:border-indigo-300 hover:bg-slate-50 cursor-pointer'} transition flex items-center justify-between">
-      <div class="flex items-center gap-2.5">
-        <i class="fa-solid ${d.icon} ${d.isCurrent ? 'text-indigo-600' : 'text-slate-400'} text-base"></i>
-        <span class="text-xs font-semibold ${d.isCurrent ? 'text-indigo-900' : 'text-slate-700'}">${escapeHtml(d.name)}</span>
+    <button type="button" onclick="handleMoveFile('${d.folderId}')" class="w-full touch-target p-3 rounded-xl border ${d.isCurrent ? 'border-cyan-400/50 bg-cyan-500/10 cursor-default' : 'border-slate-800 bg-slate-950/60 hover:border-cyan-400/40 hover:bg-slate-900 cursor-pointer'} transition flex items-center justify-between text-left">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <i class="fa-solid ${d.icon} ${d.isCurrent ? 'text-cyan-400' : 'text-slate-400'} text-base shrink-0"></i>
+        <span class="text-xs font-semibold truncate ${d.isCurrent ? 'text-cyan-200' : 'text-slate-200'}">${escapeHtml(d.name)}</span>
       </div>
-      ${d.isCurrent ? '<span class="text-[10px] font-bold text-indigo-600 uppercase tracking-wider">Current</span>' : '<span class="text-xs text-indigo-600 font-semibold hover:underline">Move Here →</span>'}
-    </div>
+      ${d.isCurrent ? '<span class="text-[10px] font-bold text-cyan-300 uppercase tracking-wider shrink-0">Current</span>' : '<span class="text-xs text-cyan-300 font-semibold shrink-0">Move Here →</span>'}
+    </button>
   `).join('');
 
   document.getElementById('modal-file-move').classList.remove('hidden');
@@ -1044,6 +1183,7 @@ function openMoveModal(fileId, fileName) {
 function closeMoveModal() {
   document.getElementById('modal-file-move').classList.add('hidden');
   movingFile = { fileId: null, fileName: '' };
+  batchMoveMode = false;
 }
 
 async function handleMoveFile(targetFolderId) {
@@ -1147,7 +1287,7 @@ function updateBatchUI() {
     bar?.classList.remove('hidden');
     if (countSpan) countSpan.innerText = `${count} file${count === 1 ? '' : 's'}`;
     if (selectAllText) selectAllText.innerText = `${count} selected`;
-    if (selectAllIcon) selectAllIcon.className = 'fa-solid fa-square-check text-indigo-600';
+    if (selectAllIcon) selectAllIcon.className = 'fa-solid fa-square-check text-cyan-400';
   } else {
     bar?.classList.add('hidden');
     if (selectAllText) selectAllText.innerText = 'Select';
@@ -1207,13 +1347,13 @@ function handleBatchOpenMoveModal() {
   ];
 
   container.innerHTML = destinations.map(d => `
-    <div onclick="handleMoveFile('${d.folderId}')" class="p-3 rounded-xl border border-slate-200 hover:border-indigo-300 hover:bg-slate-50 cursor-pointer transition flex items-center justify-between">
-      <div class="flex items-center gap-2.5">
-        <i class="fa-solid ${d.icon} text-slate-400 text-base"></i>
-        <span class="text-xs font-semibold text-slate-700">${escapeHtml(d.name)}</span>
+    <button type="button" onclick="handleMoveFile('${d.folderId}')" class="w-full touch-target p-3 rounded-xl border border-slate-800 bg-slate-950/60 hover:border-cyan-400/40 hover:bg-slate-900 cursor-pointer transition flex items-center justify-between text-left">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <i class="fa-solid ${d.icon} text-slate-400 text-base shrink-0"></i>
+        <span class="text-xs font-semibold text-slate-200 truncate">${escapeHtml(d.name)}</span>
       </div>
-      <span class="text-xs text-indigo-600 font-semibold hover:underline">Move Here →</span>
-    </div>
+      <span class="text-xs text-cyan-300 font-semibold shrink-0">Move Here →</span>
+    </button>
   `).join('');
 
   document.getElementById('modal-file-move').classList.remove('hidden');
@@ -1256,24 +1396,30 @@ async function toggleTrashView(forceState) {
     normalBreadcrumbs?.classList.add('hidden');
     trashHeaderBar?.classList.remove('hidden');
     foldersSection?.classList.add('hidden');
-    btnTrash?.classList.add('bg-rose-100', 'border-rose-300', 'text-rose-800');
+    if (btnTrash) {
+      btnTrash.className = 'touch-target px-3 py-2 text-xs font-semibold bg-rose-500/20 text-rose-200 rounded-xl transition flex items-center gap-1.5 border border-rose-400/45';
+    }
 
     try {
-      const res = await fetch('/api/files/trash');
+      const res = await fetch('/api/files/trash', { cache: 'no-store' });
       const data = await res.json();
       trashFiles = (res.ok && data.success && Array.isArray(data.files)) ? data.files : [];
+      syncTrashBadges(trashFiles.length);
     } catch (e) {
       trashFiles = [];
     }
   } else {
     normalBreadcrumbs?.classList.remove('hidden');
     trashHeaderBar?.classList.add('hidden');
-    btnTrash?.classList.remove('bg-rose-100', 'border-rose-300', 'text-rose-800');
+    if (btnTrash) {
+      btnTrash.className = 'touch-target px-3 py-2 text-xs font-semibold bg-slate-900/70 text-slate-300 hover:bg-rose-500/15 hover:text-rose-300 rounded-xl transition flex items-center gap-1.5 border border-slate-700/80';
+    }
     renderFolders();
   }
 
   clearSelectedFiles();
   filterFiles();
+  syncNavigationState();
 }
 
 async function restoreSingleFile(fileId) {
